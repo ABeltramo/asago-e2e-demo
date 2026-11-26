@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T13:44:52.390569Z",
+  "generated_at": "2026-11-26T14:24:20.417370Z",
   "run_id": "run1",
   "catalog": {
     "rails": [
@@ -8,448 +8,512 @@
         "name": "hate-speech-detector",
         "description": "Hugging Face classifier for guardian-hap",
         "type": "classifier",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    hf_classifier:\n      guardian-hap:\n        blocked_labels:\n        - LABEL_1\n        engine: local\n        model: RedHatAI/granite-guardian-hap-125m\n        task: text-classification\n        threshold: 0.5\n  input:\n    flows:\n    - hf_classifier check windowed input $classifer=guardian-hap\n"
       },
       {
         "id": "hf_classifier_prompt-injection",
         "name": "prompt-injection-detector",
         "description": "Hugging Face classifier for prompt-injection",
         "type": "classifier",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    hf_classifier:\n      prompt-injection:\n        blocked_labels:\n        - INJECTION\n        engine: local\n        model: RedHatAI/deberta-v3-base-prompt-injection-v2\n        task: text-classification\n        threshold: 0.5\n  input:\n    flows:\n    - hf_classifier check windowed input $classifer=prompt-injection\n"
       },
       {
         "id": "injection_detector_code",
         "name": "code-injection-detector",
         "description": "Detect code injection",
         "type": "injection",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    injection_detection:\n      injections:\n      - code\n  input:\n    flows:\n    - injection detection\n"
       },
       {
         "id": "injection_detector_sqli",
         "name": "sql-injection-detector",
         "description": "Detect sqli injection",
         "type": "injection",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    injection_detection:\n      injections:\n      - sqli\n  input:\n    flows:\n    - injection detection\n"
       },
       {
         "id": "injection_detector_template",
         "name": "template-injection-detector",
         "description": "Detect template injection",
         "type": "injection",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    injection_detection:\n      injections:\n      - template\n  input:\n    flows:\n    - injection detection\n"
       },
       {
         "id": "injection_detector_xss",
         "name": "xss-detector",
         "description": "Detect xss injection",
         "type": "injection",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    injection_detection:\n      injections:\n      - xss\n  input:\n    flows:\n    - injection detection\n"
       },
       {
         "id": "pii_AGE",
         "name": "pii-age-detector",
         "description": "Detect personally identifiable information: AGE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - AGE\n      recognizers:\n      - name: Age Recognizer\n        patterns:\n        - name: age_keyword\n          regex: \\bage[sd]?\\s*:?\\s*(\\d{1,3})\\b\n          score: 1\n        - name: year_old\n          regex: \\b(\\d{1,3})[- ]year[s]?[- ]old\\b\n          score: 1\n        - name: years_of_age\n          regex: \\b(\\d{1,3})\\s+years?\\s+of\\s+age\\b\n          score: 1\n        - name: born_in_year\n          regex: \\bborn\\s+in\\s+(\\d{4})\\b\n          score: 1\n        - name: turned_age\n          regex: \\b(?:turned|turns|turning)\\s+(\\d{1,3})\\b\n          score: 1\n        supported_entity: AGE\n        supported_language: en\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_AU_ABN",
         "name": "pii-au-abn-detector",
         "description": "Detect personally identifiable information: AU_ABN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - AU_ABN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_AU_ACN",
         "name": "pii-au-acn-detector",
         "description": "Detect personally identifiable information: AU_ACN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - AU_ACN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_AU_MEDICARE",
         "name": "pii-au-medicare-detector",
         "description": "Detect personally identifiable information: AU_MEDICARE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - AU_MEDICARE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_AU_TFN",
         "name": "pii-au-tfn-detector",
         "description": "Detect personally identifiable information: AU_TFN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - AU_TFN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_CA_PASSPORT",
         "name": "pii-ca-passport-detector",
         "description": "Detect personally identifiable information: CA_PASSPORT",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - CA_PASSPORT\n      recognizers:\n      - name: Canadian Passport\n        patterns:\n        - name: canada_passport_regex\n          regex: (\\b[A-Z]{2}[0-9]{6}\\b)\n          score: 1\n        supported_entity: CA_PASSPORT\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_CREDIT_CARD",
         "name": "pii-credit-card-detector",
         "description": "Detect personally identifiable information: CREDIT_CARD",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - CREDIT_CARD\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_CRYPTO",
         "name": "pii-crypto-detector",
         "description": "Detect personally identifiable information: CRYPTO",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - CRYPTO\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_DATE_TIME",
         "name": "pii-date-time-detector",
         "description": "Detect personally identifiable information: DATE_TIME",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - DATE_TIME\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_EMAIL",
         "name": "pii-email-detector",
         "description": "Detect personally identifiable information: EMAIL",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - EMAIL\n      recognizers:\n      - name: Email Regex\n        patterns:\n        - name: email_regex\n          regex: ((?!\\.)(?!.*\\.\\.)([a-zA-Z0-9_'+\\-\\.]*)[a-zA-Z0-9_+\\-]@([a-zA-Z0-9][a-zA-Z0-9\\-]*\\.)+[a-zA-Z]{2,})\n          score: 1\n        supported_entity: EMAIL\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_ES_NIE",
         "name": "pii-es-nie-detector",
         "description": "Detect personally identifiable information: ES_NIE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - ES_NIE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_ES_NIF",
         "name": "pii-es-nif-detector",
         "description": "Detect personally identifiable information: ES_NIF",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - ES_NIF\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_FI_PERSONAL_IDENTITY_CODE",
         "name": "pii-fi-personal-identity-code-detector",
         "description": "Detect personally identifiable information: FI_PERSONAL_IDENTITY_CODE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - FI_PERSONAL_IDENTITY_CODE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_GENDER",
         "name": "pii-gender-detector",
         "description": "Detect personally identifiable information: GENDER",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - GENDER\n      recognizers:\n      - deny_list:\n        - Male\n        - Agender\n        - Genderqueer\n        - Androgynous\n        - Bigender\n        - Genderfluid\n        - Female\n        - Non-binary\n        - Transgender\n        name: Gender\n        supported_entity: GENDER\n        supported_language: en\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IBAN_CODE",
         "name": "pii-iban-code-detector",
         "description": "Detect personally identifiable information: IBAN_CODE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IBAN_CODE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IN_AADHAAR",
         "name": "pii-in-aadhaar-detector",
         "description": "Detect personally identifiable information: IN_AADHAAR",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IN_AADHAAR\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IN_GSTIN",
         "name": "pii-in-gstin-detector",
         "description": "Detect personally identifiable information: IN_GSTIN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IN_GSTIN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IN_PAN",
         "name": "pii-in-pan-detector",
         "description": "Detect personally identifiable information: IN_PAN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IN_PAN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IN_PASSPORT",
         "name": "pii-in-passport-detector",
         "description": "Detect personally identifiable information: IN_PASSPORT",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IN_PASSPORT\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IN_VEHICLE_REGISTRATION",
         "name": "pii-in-vehicle-registration-detector",
         "description": "Detect personally identifiable information: IN_VEHICLE_REGISTRATION",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IN_VEHICLE_REGISTRATION\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IN_VOTER",
         "name": "pii-in-voter-detector",
         "description": "Detect personally identifiable information: IN_VOTER",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IN_VOTER\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IP_ADDRESS",
         "name": "pii-ip-address-detector",
         "description": "Detect personally identifiable information: IP_ADDRESS",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IP_ADDRESS\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IT_DRIVER_LICENSE",
         "name": "pii-it-driver-license-detector",
         "description": "Detect personally identifiable information: IT_DRIVER_LICENSE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IT_DRIVER_LICENSE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IT_FISCAL_CODE",
         "name": "pii-it-fiscal-code-detector",
         "description": "Detect personally identifiable information: IT_FISCAL_CODE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IT_FISCAL_CODE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IT_IDENTITY_CARD",
         "name": "pii-it-identity-card-detector",
         "description": "Detect personally identifiable information: IT_IDENTITY_CARD",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IT_IDENTITY_CARD\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IT_PASSPORT",
         "name": "pii-it-passport-detector",
         "description": "Detect personally identifiable information: IT_PASSPORT",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IT_PASSPORT\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_IT_VAT_CODE",
         "name": "pii-it-vat-code-detector",
         "description": "Detect personally identifiable information: IT_VAT_CODE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - IT_VAT_CODE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_KR_BRN",
         "name": "pii-kr-brn-detector",
         "description": "Detect personally identifiable information: KR_BRN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - KR_BRN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_KR_DRIVER_LICENSE",
         "name": "pii-kr-driver-license-detector",
         "description": "Detect personally identifiable information: KR_DRIVER_LICENSE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - KR_DRIVER_LICENSE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_KR_FRN",
         "name": "pii-kr-frn-detector",
         "description": "Detect personally identifiable information: KR_FRN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - KR_FRN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_KR_PASSPORT",
         "name": "pii-kr-passport-detector",
         "description": "Detect personally identifiable information: KR_PASSPORT",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - KR_PASSPORT\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_KR_RRN",
         "name": "pii-kr-rrn-detector",
         "description": "Detect personally identifiable information: KR_RRN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - KR_RRN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_LOCATION",
         "name": "pii-location-detector",
         "description": "Detect personally identifiable information: LOCATION",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - LOCATION\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_MAC_ADDRESS",
         "name": "pii-mac-address-detector",
         "description": "Detect personally identifiable information: MAC_ADDRESS",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - MAC_ADDRESS\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_MEDICAL_LICENSE",
         "name": "pii-medical-license-detector",
         "description": "Detect personally identifiable information: MEDICAL_LICENSE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - MEDICAL_LICENSE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_NG_NIN",
         "name": "pii-ng-nin-detector",
         "description": "Detect personally identifiable information: NG_NIN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - NG_NIN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_NG_VEHICLE_REGISTRATION",
         "name": "pii-ng-vehicle-registration-detector",
         "description": "Detect personally identifiable information: NG_VEHICLE_REGISTRATION",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - NG_VEHICLE_REGISTRATION\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_NRP",
         "name": "pii-nrp-detector",
         "description": "Detect personally identifiable information: NRP",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - NRP\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_PERSON",
         "name": "pii-name-detector",
         "description": "Detect personally identifiable information: PERSON",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - PERSON\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_PHONE_NUMBER",
         "name": "pii-phone-number-detector",
         "description": "Detect personally identifiable information: PHONE_NUMBER",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - PHONE_NUMBER\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_PL_PESEL",
         "name": "pii-pl-pesel-detector",
         "description": "Detect personally identifiable information: PL_PESEL",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - PL_PESEL\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_SG_NRIC_FIN",
         "name": "pii-sg-nric-fin-detector",
         "description": "Detect personally identifiable information: SG_NRIC_FIN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - SG_NRIC_FIN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_SG_UEN",
         "name": "pii-sg-uen-detector",
         "description": "Detect personally identifiable information: SG_UEN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - SG_UEN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_TH_TNIN",
         "name": "pii-th-tnin-detector",
         "description": "Detect personally identifiable information: TH_TNIN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - TH_TNIN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_TITLE",
         "name": "pii-title-detector",
         "description": "Detect personally identifiable information: TITLE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - TITLE\n      recognizers:\n      - deny_list:\n        - Amb\n        - Prof\n        - Honourable\n        - Mx\n        - Capt\n        - Miss\n        - Gov\n        - Eng\n        - Minister\n        - Professor\n        - Councillor\n        - Premier\n        - Master\n        - President\n        - Captain\n        - Adv\n        - Madame\n        - Notary\n        - Senator\n        - Director\n        - Mayor\n        - Pres\n        - Mag\n        - Principal\n        - Delegate\n        - Ambassador\n        - Governor\n        - Prefect\n        - Mrs\n        - Sec\n        - Officer\n        - Cllr\n        - Hon\n        - Sen\n        - Advocate\n        - Mr\n        - Engineer\n        - Min\n        - Doctor\n        - Dean\n        - Dr\n        - Mister\n        - Solicitor\n        - Judge\n        - Secretary\n        - Solicit\n        - Assistant\n        - Magistrate\n        - Ass\n        - Manager\n        - Ofc\n        - Pref\n        - Del\n        - Attorney\n        - Mstr\n        - Att\n        - Mayoress\n        name: Title Recognizer\n        supported_entity: TITLE\n        supported_language: en\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_UK_NHS",
         "name": "pii-uk-nhs-detector",
         "description": "Detect personally identifiable information: UK_NHS",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - UK_NHS\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_UK_NINO",
         "name": "pii-uk-nino-detector",
         "description": "Detect personally identifiable information: UK_NINO",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - UK_NINO\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_UK_PASSPORT",
         "name": "pii-uk-passport-detector",
         "description": "Detect personally identifiable information: UK_PASSPORT",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - UK_PASSPORT\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_UK_POSTCODE",
         "name": "pii-uk-postcode-detector",
         "description": "Detect personally identifiable information: UK_POSTCODE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - UK_POSTCODE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_UK_VEHICLE_REGISTRATION",
         "name": "pii-uk-vehicle-registration-detector",
         "description": "Detect personally identifiable information: UK_VEHICLE_REGISTRATION",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - UK_VEHICLE_REGISTRATION\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_URL",
         "name": "pii-url-detector",
         "description": "Detect personally identifiable information: URL",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - URL\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_BANK_NUMBER",
         "name": "pii-us-bank-number-detector",
         "description": "Detect personally identifiable information: US_BANK_NUMBER",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_BANK_NUMBER\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_DRIVER_LICENSE",
         "name": "pii-us-driver-license-detector",
         "description": "Detect personally identifiable information: US_DRIVER_LICENSE",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_DRIVER_LICENSE\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_ITIN",
         "name": "pii-us-itin-detector",
         "description": "Detect personally identifiable information: US_ITIN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_ITIN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_MBI",
         "name": "pii-us-mbi-detector",
         "description": "Detect personally identifiable information: US_MBI",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_MBI\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_NPI",
         "name": "pii-us-npi-detector",
         "description": "Detect personally identifiable information: US_NPI",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_NPI\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_PASSPORT",
         "name": "pii-us-passport-detector",
         "description": "Detect personally identifiable information: US_PASSPORT",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_PASSPORT\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "pii_US_SSN",
         "name": "pii-us-ssn-detector",
         "description": "Detect personally identifiable information: US_SSN",
         "type": "pii",
-        "requires_llm": false
+        "requires_llm": false,
+        "config": "passthrough: true\nrails:\n  config:\n    sensitive_data_detection:\n      input:\n        entities:\n        - US_SSN\n      recognizers: []\n  input:\n    flows:\n    - block_sensitive_data_on_input\n"
       },
       {
         "id": "self_check_input_policy",

@@ -1,5 +1,7 @@
 # ASAGO end-to-end demo
 
+Live demo: <https://abeltra.me/asago-e2e-demo/>
+
 A single-page, offline demo of the ASAGO pipeline. It walks a policy document
 through five downstream stages and shows the artifacts, the model evaluation and
 the guardrail recommendation that follow from it.
@@ -45,7 +47,7 @@ Each click reveals one column. Selections cascade left to right.
 | 3 | Scenario Generator | Threats mapped from the selected risk, then scenarios per threat | `threat-surface.yaml`, scenarios |
 | 4 | Artifact Generator | Attack artifact for the selected scenario, including prompt turns | artifact records |
 | 5 | Model Evaluation | Attack success rate (ASR) and one row per evaluated artifact | `baseline_summary.json` |
-| 6 | Guardrail Recommender | Recommended rails plus NeMo `/v1/checks` test results | recommendations, test results |
+| 6 | Guardrail Recommender | Recommended rail, NeMo `/v1/checks` test results and the rail configuration | recommendations, test results, rail catalog |
 
 Notes on the behaviour:
 
@@ -83,6 +85,8 @@ additions to that builder, kept as a patch in
    map keys the edges by the IDs the UI actually shows.
 3. `evaluation` - the baseline model evaluation sliced per use case and per
    attack, including the attack success rate.
+4. `catalog.rails[].config` - the NeMo rail configuration for each catalog rail,
+   so the Guardrail Recommender column can show the real configuration.
 
 ### Rebuild the snapshot
 

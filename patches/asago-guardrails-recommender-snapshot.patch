@@ -1,5 +1,5 @@
 diff --git a/src/asago_guardrails_recommender/snapshot.py b/src/asago_guardrails_recommender/snapshot.py
-index ecde019..c446cd9 100644
+index ecde019..0b19fe6 100644
 --- a/src/asago_guardrails_recommender/snapshot.py
 +++ b/src/asago_guardrails_recommender/snapshot.py
 @@ -3,6 +3,7 @@
@@ -213,7 +213,23 @@ index ecde019..c446cd9 100644
  def load_test_results(run_dir: Path) -> List[Dict]:
      """Load test results."""
      test_results_file = run_dir / "test_results.json"
-@@ -825,6 +958,9 @@ def build_snapshot(
+@@ -456,6 +589,7 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
+                 description = "LLM-based policy compliance checker"
+ 
+             config_name = compute_config_name(rail_id)
++            rail_config = redact_api_keys(truncate_text(yaml_file.read_text(), 2000))
+ 
+             rails[rail_id] = {
+                 "id": rail_id,
+@@ -463,6 +597,7 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
+                 "description": description,
+                 "type": rail_type,
+                 "requires_llm": requires_llm,
++                "config": rail_config,
+             }
+         except Exception as e:
+             print(f"Warning: Failed to load rail {yaml_file}: {e}", file=sys.stderr)
+@@ -825,6 +960,9 @@ def build_snapshot(
      recommendations_data = load_recommendations(run_dir)
      test_results = load_test_results(run_dir)
  
@@ -223,7 +239,7 @@ index ecde019..c446cd9 100644
      print("Loading rail catalog...", file=sys.stderr)
      rails = load_rail_catalog(catalog_dir)
  
-@@ -835,7 +971,14 @@ def build_snapshot(
+@@ -835,7 +973,14 @@ def build_snapshot(
  
      for uc_id in use_case_ids:
          uc_data = use_cases_data.get(uc_id, {})
@@ -239,7 +255,7 @@ index ecde019..c446cd9 100644
          battery = batteries_by_uc[uc_id]
          scenarios = scenarios_by_uc[uc_id]
  
-@@ -950,6 +1093,12 @@ def build_snapshot(
+@@ -950,6 +1095,12 @@ def build_snapshot(
  
              uc_attacks_output.append(attack_output)
  
@@ -252,7 +268,7 @@ index ecde019..c446cd9 100644
          title_map = {
              "01_healthcare_us": "HealthHub Patient Portal Assistant",
              "02_banking_eu": "EuroBank Customer Service",
-@@ -979,6 +1128,7 @@ def build_snapshot(
+@@ -979,6 +1130,7 @@ def build_snapshot(
                  "battery": battery,
                  "scenarios": scenario_list,
                  "attacks": uc_attacks_output,
@@ -260,7 +276,7 @@ index ecde019..c446cd9 100644
                  "provenance": provenance,
              }
          )
-@@ -1082,6 +1232,17 @@ Examples:
+@@ -1082,6 +1234,17 @@ Examples:
          "02_banking_eu": "fs-isac.pdf",
      }
  

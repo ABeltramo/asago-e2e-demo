@@ -325,7 +325,7 @@ function render() {
     `</div><div class="col-foot muted" style="border-top:1px solid var(--asago-border);padding:6px 10px;background:var(--asago-subtle);font-size:13px">${threats.length} mapped threats · ${threats.reduce((n, t) => n + t.cnt, 0)} of ${u.scenarios.length} scenarios in scope${step >= 4 ? ` · ${scenForThreat.filter(hasArtifact).length} with artifact` : ""}</div></div>`;
   const atks = u.attacks.filter((a) => a.scenario_id === selScen);
   const artCol =
-    `<div class="col"><div class="col-hd"><h2>Artifact Generator</h2></div><div class="col-body"><div class="add">+ framework constraints</div>` +
+    `<div class="col"><div class="col-hd"><h2>Artifact Generator</h2></div><div class="col-body">` +
     (atks.length
       ? atks
           .map((a) => {
@@ -453,14 +453,46 @@ function guardrailCol(u, a) {
     return `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2><small>select an artifact</small></div><div class="col-body"><p class="muted">Pick an artifact to see its recommendation.</p></div></div>`;
   const rec = a.recommendation,
     opt = (rec?.options || [])[0];
+  const blocked = (a.tests || []).some((t) => t.status === "blocked");
+
   const tests =
     (a.tests || [])
       .map(
         (t) =>
-          `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--asago-border);border-radius:6px;background:var(--asago-subtle);font-size:13px"><span>${esc(t.rails.join(" + "))}</span><span class="badge ${t.status === "blocked" ? "ok" : "bad"}">${esc(t.status)} · ${t.latency_ms ? Math.round(t.latency_ms) + "ms" : ""}</span></div>`,
+          `<div class="guard-test"><span class="guard-test-rails">${esc(t.rails.join(" + "))}</span><span class="badge ${t.status === "blocked" ? "ok" : "bad"}">${esc(t.status)}${t.latency_ms ? ` · ${Math.round(t.latency_ms)}ms` : ""}</span></div>`,
       )
       .join("") || '<p class="muted">No tests</p>';
-  const blocked = (a.tests || []).some((t) => t.status === "blocked");
-  return `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2><small><span class="badge ${blocked ? "ok" : "bad"}">${blocked ? "blocked" : "not blocked"}</span></small></div><div class="col-body">${opt ? `<div style="border:1px dashed var(--asago-border);border-radius:8px;padding:10px;background:var(--asago-subtle)"><strong>Recommended rail</strong> · ${esc(opt.config_name)}<br><small class="muted">${esc(opt.rationale)}</small><br><span class="badge ok">${esc(opt.evidence)} · cost ${opt.cost_tier}</span> <small class="muted">Rails: ${esc((opt.rails || []).join(", "))}</small></div>` : `<div class="muted">No recommendation — gap (${esc((rec?.missing_signals || []).join(", ") || "no candidate rail")})</div>`}<div style="margin-top:8px"><strong style="font-size:13px">NeMo /v1/checks</strong>${tests}</div></div></div>`;
+
+  // Actual configuration for the recommended rails, read from the rail catalog
+  const allRails = SNAP.catalog?.rails || [];
+  const railById = new Map(allRails.map((r) => [r.id, r]));
+  const configs = ((opt && opt.rails) || [])
+    .map((id) => {
+      const rail = railById.get(id);
+      if (!rail || !rail.config) return "";
+      return `<div class="config-block"><div class="config-head"><strong>${esc(rail.id)}</strong>${rail.type ? `<span class="badge">${esc(rail.type)}</span>` : ""}</div><pre class="config-pre">${esc(rail.config.trim())}</pre></div>`;
+    })
+    .filter(Boolean)
+    .join("");
+
+  const recHtml = opt
+    ? `<div class="guard-rec">
+        <div class="eval-row"><strong>Recommended rail</strong><span>${esc(opt.config_name)}</span></div>
+        <div class="eval-row"><span>Rails</span><strong>${esc((opt.rails || []).join(", "))}</strong></div>
+        <div class="eval-row"><span>Cost tier</span><strong>${opt.cost_tier}</strong></div>
+        <div class="eval-row"><span>Covered signals</span><strong>${esc((opt.covers_signals || []).join(", ") || "n/a")}</strong></div>
+        <small class="muted">${esc(opt.rationale)}</small>
+      </div>`
+    : `<div class="muted">No recommendation — gap (${esc((rec?.missing_signals || []).join(", ") || "no candidate rail")})</div>`;
+
+  return (
+    `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2><small><span class="badge ${blocked ? "ok" : "bad"}">${blocked ? "blocked" : "not blocked"}</span></small></div><div class="col-body">` +
+    recHtml +
+    `<div><strong style="font-size:13px">NeMo /v1/checks</strong>${tests}</div>` +
+    (configs
+      ? `<div><strong style="font-size:13px">Guardrail configuration</strong>${configs}</div>`
+      : "") +
+    `</div><div class="col-foot muted" style="border-top:1px solid var(--asago-border);padding:6px 10px;background:var(--asago-subtle);font-size:13px">${(a.tests || []).length} checks · ${blocked ? "attack blocked" : "attack passed"}</div></div>`
+  );
 }
 init();

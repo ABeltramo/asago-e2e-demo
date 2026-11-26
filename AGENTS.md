@@ -63,6 +63,9 @@ use_cases[]:
               recommendation, artifact, evaluation{outcome, execution_time_seconds, ...}
   evaluation: available, asr, outcomes{}, evaluated, target_model, judge_model,
               execution_time_seconds, runs{attack_id: {outcome, ...}}
+
+catalog:
+  rails[]: id, name, description, type, requires_llm, config   # config = NeMo YAML
 ```
 
 The join keys are important:
@@ -84,10 +87,10 @@ different repository. This demo depends on a local patch:
 patches/asago-guardrails-recommender-snapshot.patch
 ```
 
-It adds `policy.chunks[].text`, `battery.risk_threats` and the `evaluation`
-block. Apply it to the recommender checkout before you rebuild. If the patch is
-lost, regenerate it by diffing the builder against that repository's `HEAD`; the
-three additions above are the whole change.
+It adds `policy.chunks[].text`, `battery.risk_threats`, the `evaluation` block
+and `catalog.rails[].config`. Apply it to the recommender checkout before you
+rebuild. If the patch is lost, regenerate it by diffing the builder against that
+repository's `HEAD`; the four additions above are the whole change.
 
 Rebuild:
 
@@ -142,6 +145,9 @@ Run `npx prettier --check app.js style.css index.html` before committing.
    this constraint.
 3. `data/snapshot.json` and `data/snapshot.js` duplicate 750 KB. They must stay in
    sync; `scripts/build_snapshot.sh` writes both.
-4. The Guardrail Recommender column shows the NeMo test results as a flat list.
-   Grouping by rail, or showing the diff between blocked and passed, would read
+4. The Guardrail Recommender column lists every NeMo check, including the ones
+   that passed. Showing only the blocking check, or grouping by rail, would read
    better on stage.
+5. The rail configuration panel prints the raw catalog YAML for the recommended
+   rails. Multi-rail recommendations concatenate several files, so a merged
+   single config would be clearer.
