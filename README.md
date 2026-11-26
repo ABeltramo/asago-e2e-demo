@@ -86,7 +86,10 @@ additions to that builder, kept as a patch in
 3. `evaluation` - the baseline model evaluation sliced per use case and per
    attack, including the attack success rate.
 4. `catalog.rails[].config` - the NeMo rail configuration for each catalog rail,
-   so the Guardrail Recommender column can show the real configuration.
+   so the Guardrail Recommender column can show the real configuration. The
+   extended rail `self_check_input_policy` has no YAML file in the catalog; the
+   builder synthesises its config the same way `recommend.build_option_config`
+   does, from `DEFAULT_GUARD_MODEL` and `GENERIC_SELF_CHECK_PROMPT`.
 
 ### Rebuild the snapshot
 

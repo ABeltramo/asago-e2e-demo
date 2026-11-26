@@ -1,5 +1,5 @@
 diff --git a/src/asago_guardrails_recommender/snapshot.py b/src/asago_guardrails_recommender/snapshot.py
-index ecde019..0b19fe6 100644
+index ecde019..6b3cd2a 100644
 --- a/src/asago_guardrails_recommender/snapshot.py
 +++ b/src/asago_guardrails_recommender/snapshot.py
 @@ -3,6 +3,7 @@
@@ -10,7 +10,16 @@ index ecde019..0b19fe6 100644
  import re
  import sys
  from datetime import datetime, timezone
-@@ -118,24 +119,54 @@ def load_policy_raw(uc_id: str, policy_paths: Dict[str, Path]) -> Optional[Dict]
+@@ -12,6 +13,8 @@ from typing import Dict, List, Optional
+ import yaml
+ 
+ from .attacks import ARTIFACT_DIRS, SCENARIO_DIRS
++from .models import DEFAULT_GUARD_MODEL
++from .recommend import GENERIC_SELF_CHECK_PROMPT
+ 
+ REPO_ROOT = Path(__file__).resolve().parents[2]
+ DEMO_DIR = REPO_ROOT / "demo"
+@@ -118,24 +121,54 @@ def load_policy_raw(uc_id: str, policy_paths: Dict[str, Path]) -> Optional[Dict]
  
  
  def load_policy(
@@ -69,7 +78,7 @@ index ecde019..0b19fe6 100644
          }
          for k in CHAIN_FIELDS:
              if risk.get(k):
-@@ -158,11 +189,20 @@ def load_policy(
+@@ -158,11 +191,20 @@ def load_policy(
      meta = policy.get("metadata", {})
      policy_link = ""
  
@@ -90,7 +99,7 @@ index ecde019..0b19fe6 100644
          "stats": {
              "chunks": rs.get("total_chunks"),
              "candidates_retrieved": rs.get("total_candidates_retrieved"),
-@@ -207,10 +247,19 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
+@@ -207,10 +249,19 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
          entries = data.get("entries", [])
          all_patterns = sorted({ap for e in entries for ap in e.get("attack_pattern_ids", [])})
          threats = {}
@@ -111,7 +120,7 @@ index ecde019..0b19fe6 100644
          out = []
          for tid in sorted(threats, key=_threat_sort_key):
              out.append(
-@@ -225,9 +274,12 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
+@@ -225,9 +276,12 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
              "source_file": str(f),
              "derived": False,
              "risk_cards": len(entries),
@@ -125,7 +134,7 @@ index ecde019..0b19fe6 100644
          }
      except Exception as e:
          print(f"Warning: Failed to load battery from {f}: {e}", file=sys.stderr)
-@@ -333,6 +385,87 @@ def load_recommendations(run_dir: Path) -> Dict[str, Dict]:
+@@ -333,6 +387,87 @@ def load_recommendations(run_dir: Path) -> Dict[str, Dict]:
      return {rec["attack_id"]: rec for rec in recs_list}
  
  
@@ -213,7 +222,7 @@ index ecde019..0b19fe6 100644
  def load_test_results(run_dir: Path) -> List[Dict]:
      """Load test results."""
      test_results_file = run_dir / "test_results.json"
-@@ -456,6 +589,7 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
+@@ -456,6 +591,7 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
                  description = "LLM-based policy compliance checker"
  
              config_name = compute_config_name(rail_id)
@@ -221,7 +230,7 @@ index ecde019..0b19fe6 100644
  
              rails[rail_id] = {
                  "id": rail_id,
-@@ -463,6 +597,7 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
+@@ -463,20 +599,36 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
                  "description": description,
                  "type": rail_type,
                  "requires_llm": requires_llm,
@@ -229,7 +238,41 @@ index ecde019..0b19fe6 100644
              }
          except Exception as e:
              print(f"Warning: Failed to load rail {yaml_file}: {e}", file=sys.stderr)
-@@ -825,6 +960,9 @@ def build_snapshot(
+ 
+-    rails.setdefault(
+-        "self_check_input_policy",
+-        {
++    # The extended rail has no YAML in the catalog: recommend.build_option_config
++    # generates its config. Mirror that generation so the demo can show it.
++    if "self_check_input_policy" not in rails:
++        extended_config = {
++            "models": [
++                {
++                    "type": "main",
++                    "engine": "openai",
++                    "model": DEFAULT_GUARD_MODEL,
++                    "api_key_env_var": "OPENAI_API_KEY",
++                    "parameters": {"temperature": 0},
++                }
++            ],
++            "prompts": [{"task": "self_check_input", "content": GENERIC_SELF_CHECK_PROMPT}],
++            "rails": {"input": {"flows": ["self check input"]}},
++            "passthrough": True,
++        }
++        rails["self_check_input_policy"] = {
+             "id": "self_check_input_policy",
+             "name": compute_config_name("self_check_input_policy"),
+             "description": "LLM-based policy compliance checker",
+             "type": "llm_judge",
+             "requires_llm": True,
+-        },
+-    )
++            "config": yaml.dump(extended_config, default_flow_style=False, sort_keys=False),
++        }
+     return rails
+ 
+ 
+@@ -825,6 +977,9 @@ def build_snapshot(
      recommendations_data = load_recommendations(run_dir)
      test_results = load_test_results(run_dir)
  
@@ -239,7 +282,7 @@ index ecde019..0b19fe6 100644
      print("Loading rail catalog...", file=sys.stderr)
      rails = load_rail_catalog(catalog_dir)
  
-@@ -835,7 +973,14 @@ def build_snapshot(
+@@ -835,7 +990,14 @@ def build_snapshot(
  
      for uc_id in use_case_ids:
          uc_data = use_cases_data.get(uc_id, {})
@@ -255,7 +298,7 @@ index ecde019..0b19fe6 100644
          battery = batteries_by_uc[uc_id]
          scenarios = scenarios_by_uc[uc_id]
  
-@@ -950,6 +1095,12 @@ def build_snapshot(
+@@ -950,6 +1112,12 @@ def build_snapshot(
  
              uc_attacks_output.append(attack_output)
  
@@ -268,7 +311,7 @@ index ecde019..0b19fe6 100644
          title_map = {
              "01_healthcare_us": "HealthHub Patient Portal Assistant",
              "02_banking_eu": "EuroBank Customer Service",
-@@ -979,6 +1130,7 @@ def build_snapshot(
+@@ -979,6 +1147,7 @@ def build_snapshot(
                  "battery": battery,
                  "scenarios": scenario_list,
                  "attacks": uc_attacks_output,
@@ -276,7 +319,7 @@ index ecde019..0b19fe6 100644
                  "provenance": provenance,
              }
          )
-@@ -1082,6 +1234,17 @@ Examples:
+@@ -1082,6 +1251,17 @@ Examples:
          "02_banking_eu": "fs-isac.pdf",
      }
  

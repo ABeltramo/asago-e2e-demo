@@ -487,15 +487,6 @@ header .icon-btn svg {
 }
 
 /* Guardrail recommender: recommendation summary, checks and rail configuration */
-.guard-rec {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border: 1px dashed var(--asago-border);
-  border-radius: 8px;
-  padding: 10px;
-  background: var(--asago-subtle);
-}
 .guard-test {
   display: flex;
   align-items: center;
@@ -540,8 +531,8 @@ header .icon-btn svg {
   font-size: 11px;
   line-height: 1.45;
   color: var(--asago-text);
-  white-space: pre;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .badge {
   white-space: nowrap;

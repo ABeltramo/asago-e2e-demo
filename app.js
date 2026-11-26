@@ -160,7 +160,10 @@ function renderMarkdown(md) {
 function esc(s) {
   return String(s == null ? "" : s).replace(
     /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
   );
 }
 function highlightPolicy(text, evidences) {
@@ -328,10 +331,10 @@ function render() {
     `<div class="col"><div class="col-hd"><h2>Artifact Generator</h2></div><div class="col-body">` +
     (atks.length
       ? atks
-          .map((a) => {
-            const blocked = (a.tests || []).some((t) => t.status === "blocked");
-            return `<button class="node ${a.attack_id === selAttack ? "on" : ""}" onclick="selAttack='${a.attack_id}';render()"><strong>${esc(a.attack_pattern_name)}</strong><small>${esc(a.injection_surface)} · ${a.short_id} <span class="badge ${blocked ? "ok" : "bad"}">${blocked ? "blocked" : "not blocked"}</span></small></button>`;
-          })
+          .map(
+            (a) =>
+              `<button class="node ${a.attack_id === selAttack ? "on" : ""}" onclick="selAttack='${a.attack_id}';render()"><strong>${esc(a.attack_pattern_name)}</strong></button>`,
+          )
           .join("")
       : `<p class="muted">${selScen ? "No artifact for this scenario — try another scenario." : "Select a risk that maps to an agentic threat."}</p>`) +
     (selAttack
@@ -475,19 +478,11 @@ function guardrailCol(u, a) {
     .filter(Boolean)
     .join("");
 
-  const recHtml = opt
-    ? `<div class="guard-rec">
-        <div class="eval-row"><strong>Recommended rail</strong><span>${esc(opt.config_name)}</span></div>
-        <div class="eval-row"><span>Rails</span><strong>${esc((opt.rails || []).join(", "))}</strong></div>
-        <div class="eval-row"><span>Cost tier</span><strong>${opt.cost_tier}</strong></div>
-        <div class="eval-row"><span>Covered signals</span><strong>${esc((opt.covers_signals || []).join(", ") || "n/a")}</strong></div>
-        <small class="muted">${esc(opt.rationale)}</small>
-      </div>`
-    : `<div class="muted">No recommendation — gap (${esc((rec?.missing_signals || []).join(", ") || "no candidate rail")})</div>`;
-
   return (
     `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2><small><span class="badge ${blocked ? "ok" : "bad"}">${blocked ? "blocked" : "not blocked"}</span></small></div><div class="col-body">` +
-    recHtml +
+    (opt
+      ? ""
+      : `<p class="muted">No recommendation — gap (${esc((rec?.missing_signals || []).join(", ") || "no candidate rail")})</p>`) +
     `<div><strong style="font-size:13px">NeMo /v1/checks</strong>${tests}</div>` +
     (configs
       ? `<div><strong style="font-size:13px">Guardrail configuration</strong>${configs}</div>`

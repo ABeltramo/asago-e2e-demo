@@ -88,8 +88,9 @@ patches/asago-guardrails-recommender-snapshot.patch
 ```
 
 It adds `policy.chunks[].text`, `battery.risk_threats`, the `evaluation` block
-and `catalog.rails[].config`. Apply it to the recommender checkout before you
-rebuild. If the patch is lost, regenerate it by diffing the builder against that
+and `catalog.rails[].config`. The last one also synthesises the config of
+`self_check_input_policy`, which has no catalog YAML. Apply it to the
+recommender checkout before you rebuild. If the patch is lost, regenerate it by diffing the builder against that
 repository's `HEAD`; the four additions above are the whole change.
 
 Rebuild:
