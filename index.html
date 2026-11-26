@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" class="pf-v6-theme-dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Asago — policy to guardrail cascade</title>
+    <link rel="stylesheet" href="./vendor/patternfly.css" />
+    <link rel="stylesheet" href="./vendor/branding.css" />
+    <script src="./vendor/marked.min.js"></script>
+    <script src="./data/snapshot.js"></script>
+    <script src="./data/policy_texts.js"></script>
+    <script src="./data/policy_md.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="asago-report">
+    <header>
+      <img src="./vendor/logo.svg" alt="Asago" />
+      <span class="uc-label">Policy:</span>
+      <div class="uc-picker" id="ucPicker"></div>
+      <div class="spacer"></div>
+      <button class="run" id="runBtn" onclick="runNext()">
+        Run Policy Mapper →
+      </button>
+      <button
+        class="icon-btn"
+        title="Reset all stages"
+        aria-label="Reset all stages"
+        onclick="resetSteps()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7" />
+          <path d="M3 4v5h5" />
+        </svg>
+      </button>
+      <button
+        class="icon-btn"
+        title="Toggle theme"
+        aria-label="Toggle theme"
+        onclick="document.documentElement.classList.toggle('pf-v6-theme-dark')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+    </header>
+    <div class="cascade" id="cascade"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

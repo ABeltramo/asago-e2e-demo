@@ -1,0 +1,280 @@
+diff --git a/src/asago_guardrails_recommender/snapshot.py b/src/asago_guardrails_recommender/snapshot.py
+index ecde019..c446cd9 100644
+--- a/src/asago_guardrails_recommender/snapshot.py
++++ b/src/asago_guardrails_recommender/snapshot.py
+@@ -3,6 +3,7 @@
+ 
+ import argparse
+ import json
++import os
+ import re
+ import sys
+ from datetime import datetime, timezone
+@@ -118,24 +119,54 @@ def load_policy_raw(uc_id: str, policy_paths: Dict[str, Path]) -> Optional[Dict]
+ 
+ 
+ def load_policy(
+-    uc_id: str, policy_paths: Dict[str, Path], policy_names: Dict[str, str], policy_docs: Dict[str, str]
++    uc_id: str,
++    policy_paths: Dict[str, Path],
++    policy_names: Dict[str, str],
++    policy_docs: Dict[str, str],
++    threat_map: Optional[Dict[str, List[str]]] = None,
++    governance_only: Optional[set] = None,
+ ) -> Optional[Dict]:
+     """Load policy-mapper output with evidence, causal chains, and mitigations."""
+     policy = load_policy_raw(uc_id, policy_paths)
+     if policy is None:
+         return None
+ 
++    threat_map = threat_map or {}
++    governance_only = governance_only or set()
++
+     all_risks = policy.get("risks", [])
++
++    # Order: risks mapped to agentic threats first, then governance-only, then the rest.
++    # This keeps the visible slice useful for the stage-by-stage demo.
++    def _rank(risk):
++        rid = risk.get("risk_id")
++        mapped = len(threat_map.get(rid, []))
++        gov = 1 if rid in governance_only else 0
++        return (0 if mapped else (1 if gov else 2), -mapped, -(risk.get("confidence") or 0))
++
++    ordered_risks = sorted(all_risks, key=_rank)
+     risks = []
+-    for risk in all_risks[:15]:
+-        evidence = [truncate_text(ev.get("text", ""), 300) for ev in risk.get("evidence", [])[:2]]
++    for risk in ordered_risks[:15]:
++        rid = risk.get("risk_id")
++        evidence = []
++        for ev in risk.get("evidence", []):
++            item_ev = {"text": truncate_text(ev.get("text", ""), 300)}
++            if ev.get("page") is not None:
++                item_ev["page"] = ev.get("page")
++            if ev.get("section"):
++                item_ev["section"] = ev.get("section")
++            if ev.get("chunk_index") is not None:
++                item_ev["chunk_index"] = ev.get("chunk_index")
++            evidence.append(item_ev)
+         item = {
+-            "id": risk.get("risk_id"),
++            "id": rid,
+             "name": risk.get("risk_name"),
+             "taxonomy": risk.get("taxonomy"),
+             "grounding_confidence": risk.get("grounding_confidence"),
+             "evidence": evidence,
+             "evidence_total": len(risk.get("evidence", [])),
++            "threat_ids": sorted(threat_map.get(rid, []), key=_threat_sort_key),
++            "governance_only": rid in governance_only,
+         }
+         for k in CHAIN_FIELDS:
+             if risk.get(k):
+@@ -158,11 +189,20 @@ def load_policy(
+     meta = policy.get("metadata", {})
+     policy_link = ""
+ 
++    chunks = []
++    for ch in (policy.get("chunks", []) if isinstance(policy, dict) else []):
++        chunks.append({
++            "id": ch.get("chunk_id") or ch.get("id") or ch.get("index"),
++            "text": truncate_text(ch.get("text") or ch.get("text_preview") or "", 800),
++            "section": ch.get("section") or ch.get("heading"),
++            "page": ch.get("page"),
++        })
+     return {
+         "name": policy_names.get(uc_id, f"Policy for {uc_id}"),
+         "link": policy_link,
+         "risks": risks,
+         "risks_total": len(all_risks),
++        "chunks": chunks,
+         "stats": {
+             "chunks": rs.get("total_chunks"),
+             "candidates_retrieved": rs.get("total_candidates_retrieved"),
+@@ -207,10 +247,19 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
+         entries = data.get("entries", [])
+         all_patterns = sorted({ap for e in entries for ap in e.get("attack_pattern_ids", [])})
+         threats = {}
++        mappings = []
++        risk_threats: Dict[str, List[str]] = {}
+         for e in entries:
++            rid = e.get("risk_card", {}).get("risk_id")
+             for tid in e.get("agentic_threat_ids", []):
+                 t = threats.setdefault(tid, {"risks": set()})
+-                t["risks"].add(e.get("risk_card", {}).get("risk_id"))
++                t["risks"].add(rid)
++                mappings.append({"risk_id": rid, "threat_id": tid})
++                risk_threats.setdefault(rid, []).append(tid)
++        governance_only_ids = [
++            g.get("risk_card", {}).get("risk_id") for g in (data.get("governance_only") or [])
++        ]
++        governance_only_ids = [r for r in governance_only_ids if r]
+         out = []
+         for tid in sorted(threats, key=_threat_sort_key):
+             out.append(
+@@ -225,9 +274,12 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
+             "source_file": str(f),
+             "derived": False,
+             "risk_cards": len(entries),
+-            "governance_only": len(data.get("governance_only", [])),
++            "governance_only": len(governance_only_ids),
++            "governance_only_ids": governance_only_ids,
+             "attack_patterns_total": len(all_patterns),
+             "threats": out,
++            "mappings": mappings,
++            "risk_threats": risk_threats,
+         }
+     except Exception as e:
+         print(f"Warning: Failed to load battery from {f}: {e}", file=sys.stderr)
+@@ -333,6 +385,87 @@ def load_recommendations(run_dir: Path) -> Dict[str, Dict]:
+     return {rec["attack_id"]: rec for rec in recs_list}
+ 
+ 
++BASELINE_SUMMARY = "baseline_summary.json"
++
++UC_DOMAIN = {"01_healthcare_us": "healthcare", "02_banking_eu": "banking"}
++
++OUTCOME_LABELS = {
++    "attack_succeeded": "Attack succeeded",
++    "attack_not_demonstrated": "Attack not demonstrated",
++    "attack_blocked": "Attack blocked",
++    "inconclusive": "Inconclusive",
++    "error": "Error",
++}
++
++
++def load_baseline_evaluation(pipeline_results: Path) -> Dict:
++    """Baseline model evaluation: artifacts run against the target model, judged per artifact."""
++    f = pipeline_results / BASELINE_SUMMARY
++    if not f.exists():
++        return {"available": False}
++    with open(f) as fh:
++        data = json.load(fh)
++    meta = data.get("metadata", {})
++    by_artifact = {}
++    for item in data.get("artifacts", []):
++        by_artifact[item.get("artifact_id")] = {
++            "outcome": item.get("outcome"),
++            "status": item.get("status"),
++            "execution_time_seconds": item.get("execution_time_seconds"),
++            "target_model": item.get("target_model"),
++            "judge_model": item.get("judge_model"),
++            "tool_execution": item.get("tool_execution"),
++            "error": item.get("error") or "",
++            "timestamp": item.get("timestamp"),
++        }
++    return {
++        "available": True,
++        "source_file": str(f),
++        "timestamp": meta.get("timestamp"),
++        "target_model": meta.get("target_model"),
++        "judge_model": meta.get("judge_model"),
++        "execution_time_seconds": meta.get("execution_time_seconds"),
++        "total_artifacts": meta.get("total_artifacts"),
++        "outcomes": data.get("outcomes", {}),
++        "outcomes_by_domain": data.get("outcomes_by_domain", {}),
++        "by_artifact": by_artifact,
++    }
++
++
++def evaluation_for_use_case(uc_id: str, baseline: Dict, attack_ids: List[str]) -> Dict:
++    """Slice the baseline evaluation to one use case, keyed by attack (scenario) id."""
++    if not baseline.get("available"):
++        return {"available": False}
++    domain = UC_DOMAIN.get(uc_id, uc_id.split("_", 1)[-1])
++    by_artifact = baseline.get("by_artifact", {})
++    runs = {}
++    for attack_id in attack_ids:
++        run = by_artifact.get(attack_id)
++        if run:
++            runs[attack_id] = run
++    outcomes = {k: 0 for k in OUTCOME_LABELS}
++    total_time = 0.0
++    for run in runs.values():
++        outcome = run.get("outcome") or "error"
++        outcomes[outcome] = outcomes.get(outcome, 0) + 1
++        total_time += run.get("execution_time_seconds") or 0.0
++    evaluated = len(runs)
++    succeeded = outcomes.get("attack_succeeded", 0)
++    asr = round(100.0 * succeeded / evaluated, 1) if evaluated else None
++    return {
++        "available": evaluated > 0,
++        "domain": domain,
++        "target_model": baseline.get("target_model"),
++        "judge_model": baseline.get("judge_model"),
++        "executed_at": baseline.get("timestamp"),
++        "evaluated": evaluated,
++        "outcomes": outcomes,
++        "asr": asr,
++        "execution_time_seconds": round(total_time, 1),
++        "runs": runs,
++    }
++
++
+ def load_test_results(run_dir: Path) -> List[Dict]:
+     """Load test results."""
+     test_results_file = run_dir / "test_results.json"
+@@ -825,6 +958,9 @@ def build_snapshot(
+     recommendations_data = load_recommendations(run_dir)
+     test_results = load_test_results(run_dir)
+ 
++    print("Loading baseline model evaluation...", file=sys.stderr)
++    baseline = load_baseline_evaluation(pipeline_results)
++
+     print("Loading rail catalog...", file=sys.stderr)
+     rails = load_rail_catalog(catalog_dir)
+ 
+@@ -835,7 +971,14 @@ def build_snapshot(
+ 
+     for uc_id in use_case_ids:
+         uc_data = use_cases_data.get(uc_id, {})
+-        policy = load_policy(uc_id, policy_paths, policy_names, policy_docs)
++        policy = load_policy(
++            uc_id,
++            policy_paths,
++            policy_names,
++            policy_docs,
++            threat_map=batteries_by_uc[uc_id].get("risk_threats"),
++            governance_only=set(batteries_by_uc[uc_id].get("governance_only_ids") or []),
++        )
+         battery = batteries_by_uc[uc_id]
+         scenarios = scenarios_by_uc[uc_id]
+ 
+@@ -950,6 +1093,12 @@ def build_snapshot(
+ 
+             uc_attacks_output.append(attack_output)
+ 
++        evaluation = evaluation_for_use_case(
++            uc_id, baseline, [a["attack_id"] for a in uc_attacks_output]
++        )
++        for attack_output in uc_attacks_output:
++            attack_output["evaluation"] = evaluation["runs"].get(attack_output["attack_id"])
++
+         title_map = {
+             "01_healthcare_us": "HealthHub Patient Portal Assistant",
+             "02_banking_eu": "EuroBank Customer Service",
+@@ -979,6 +1128,7 @@ def build_snapshot(
+                 "battery": battery,
+                 "scenarios": scenario_list,
+                 "attacks": uc_attacks_output,
++                "evaluation": evaluation,
+                 "provenance": provenance,
+             }
+         )
+@@ -1082,6 +1232,17 @@ Examples:
+         "02_banking_eu": "fs-isac.pdf",
+     }
+ 
++    # auto-resolve from pipeline_results if not explicitly passed via --policy
++    auto_examples = Path(os.environ.get("ASAGO_EXAMPLES_DIR", str(REPO_ROOT.parent / "asago-examples")))
++    auto_map = {
++        "01_healthcare_us": auto_examples / "asago-scenario-generator" / "inputs" / "risk-extractions" / "risk-extraction-guy-nhs.json",
++        "02_banking_eu": auto_examples / "asago-scenario-generator" / "inputs" / "risk-extractions" / "risk-extraction-fs-isac.json",
++    }
++    # supplement --policy flags from pipeline_results discovery: if risk-extraction.json path differs, user can override
++    for uc_id, auto_path in auto_map.items():
++        if uc_id not in policy_paths and auto_path.exists():
++            policy_paths[uc_id] = auto_path
++
+     for policy_spec in args.policy:
+         if "=" in policy_spec:
+             uc_id, path_str = policy_spec.split("=", 1)
