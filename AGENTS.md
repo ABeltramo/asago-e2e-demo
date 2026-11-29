@@ -59,8 +59,12 @@ use_cases[]:
     risk_threats: {risk_id: [threat_id]}
     governance_only_ids[]
   scenarios[]: scenario_id, threat_id, attack_pattern_name, entry_point, actor_type
-  attacks[]:  attack_id, short_id, scenario_id, threat_id, turns[], tests[],
-              recommendation, artifact, evaluation{outcome, execution_time_seconds, ...}
+  attacks[]:  attack_id, short_id, scenario_id, threat_id, turns[], artifact,
+              tests[]: {option_rank, config_id, input_status, input_blocking_rail,
+                        output_status, output_blocking_rail, outcome},
+              recommendation: options[]: {rank, config_id, input_rails[], output_rails[],
+                        config_name, cost_tier, evidence, covers_signals[], rationale},
+              evaluation{outcome, execution_time_seconds, ...}
   evaluation: available, asr, outcomes{}, evaluated, target_model, judge_model,
               execution_time_seconds, runs{attack_id: {outcome, ...}}
 
@@ -131,7 +135,7 @@ column count. Useful invariants:
 - `#cascade` has no vertical page scroll; `document.documentElement.scrollHeight`
   equals `window.innerHeight`
 - selecting a risk leaves `#cascade.scrollLeft` unchanged
-- ASR reads 93.8% for `01_healthcare_us` and 33.3% for `02_banking_eu`
+- ASR reads 97.9% for `01_healthcare_us` and 100.0% for `02_banking_eu`
 
 Run `npx prettier --check app.js style.css index.html` before committing.
 
@@ -141,14 +145,11 @@ Run `npx prettier --check app.js style.css index.html` before committing.
    the evidence chunks come from (`guy-nhs.pdf`). Sections line up but sentences
    do not always. Fixing it means generating a clean markdown version of the
    `guy-nhs` policy, then rebuilding `policy_md.js`.
-2. All attacks belong to threat `T10`, so only `T10` scenarios have artifacts and
-   the demo default is pinned to a risk in that branch. Better data would remove
-   this constraint.
-3. `data/snapshot.json` and `data/snapshot.js` duplicate 750 KB. They must stay in
+2. `data/snapshot.json` and `data/snapshot.js` duplicate 1.2 MB. They must stay in
    sync; `scripts/build_snapshot.sh` writes both.
-4. The Guardrail Recommender column lists every NeMo check, including the ones
-   that passed. Showing only the blocking check, or grouping by rail, would read
-   better on stage.
-5. The rail configuration panel prints the raw catalog YAML for the recommended
-   rails. Multi-rail recommendations concatenate several files, so a merged
-   single config would be clearer.
+3. The Guardrail Recommender column shows one row per tested option. With two
+   options it is compact; more options would need a table.
+4. The rail configuration panel prints the raw catalog YAML for each recommended
+   rail. A merged single config would be clearer.
+5. Threats whose risk card maps to them but which have no admitted scenarios are
+   hidden behind the `show all` toggle in the Scenario Generator.

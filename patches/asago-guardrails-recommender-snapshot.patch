@@ -1,339 +1,279 @@
-diff --git a/src/asago_guardrails_recommender/snapshot.py b/src/asago_guardrails_recommender/snapshot.py
-index ecde019..6b3cd2a 100644
+diff --cc src/asago_guardrails_recommender/snapshot.py
+index 394ca76,6b3cd2a..0000000
 --- a/src/asago_guardrails_recommender/snapshot.py
 +++ b/src/asago_guardrails_recommender/snapshot.py
-@@ -3,6 +3,7 @@
- 
- import argparse
- import json
-+import os
- import re
- import sys
- from datetime import datetime, timezone
-@@ -12,6 +13,8 @@ from typing import Dict, List, Optional
- import yaml
- 
- from .attacks import ARTIFACT_DIRS, SCENARIO_DIRS
-+from .models import DEFAULT_GUARD_MODEL
-+from .recommend import GENERIC_SELF_CHECK_PROMPT
- 
- REPO_ROOT = Path(__file__).resolve().parents[2]
- DEMO_DIR = REPO_ROOT / "demo"
-@@ -118,24 +121,54 @@ def load_policy_raw(uc_id: str, policy_paths: Dict[str, Path]) -> Optional[Dict]
- 
- 
- def load_policy(
--    uc_id: str, policy_paths: Dict[str, Path], policy_names: Dict[str, str], policy_docs: Dict[str, str]
-+    uc_id: str,
-+    policy_paths: Dict[str, Path],
-+    policy_names: Dict[str, str],
-+    policy_docs: Dict[str, str],
-+    threat_map: Optional[Dict[str, List[str]]] = None,
-+    governance_only: Optional[set] = None,
- ) -> Optional[Dict]:
-     """Load policy-mapper output with evidence, causal chains, and mitigations."""
-     policy = load_policy_raw(uc_id, policy_paths)
-     if policy is None:
-         return None
- 
-+    threat_map = threat_map or {}
-+    governance_only = governance_only or set()
-+
-     all_risks = policy.get("risks", [])
-+
-+    # Order: risks mapped to agentic threats first, then governance-only, then the rest.
-+    # This keeps the visible slice useful for the stage-by-stage demo.
-+    def _rank(risk):
-+        rid = risk.get("risk_id")
-+        mapped = len(threat_map.get(rid, []))
-+        gov = 1 if rid in governance_only else 0
-+        return (0 if mapped else (1 if gov else 2), -mapped, -(risk.get("confidence") or 0))
-+
-+    ordered_risks = sorted(all_risks, key=_rank)
-     risks = []
--    for risk in all_risks[:15]:
--        evidence = [truncate_text(ev.get("text", ""), 300) for ev in risk.get("evidence", [])[:2]]
-+    for risk in ordered_risks[:15]:
-+        rid = risk.get("risk_id")
-+        evidence = []
-+        for ev in risk.get("evidence", []):
-+            item_ev = {"text": truncate_text(ev.get("text", ""), 300)}
-+            if ev.get("page") is not None:
-+                item_ev["page"] = ev.get("page")
-+            if ev.get("section"):
-+                item_ev["section"] = ev.get("section")
-+            if ev.get("chunk_index") is not None:
-+                item_ev["chunk_index"] = ev.get("chunk_index")
-+            evidence.append(item_ev)
-         item = {
--            "id": risk.get("risk_id"),
-+            "id": rid,
-             "name": risk.get("risk_name"),
-             "taxonomy": risk.get("taxonomy"),
-             "grounding_confidence": risk.get("grounding_confidence"),
-             "evidence": evidence,
-             "evidence_total": len(risk.get("evidence", [])),
-+            "threat_ids": sorted(threat_map.get(rid, []), key=_threat_sort_key),
-+            "governance_only": rid in governance_only,
-         }
-         for k in CHAIN_FIELDS:
-             if risk.get(k):
-@@ -158,11 +191,20 @@ def load_policy(
-     meta = policy.get("metadata", {})
-     policy_link = ""
- 
-+    chunks = []
-+    for ch in (policy.get("chunks", []) if isinstance(policy, dict) else []):
-+        chunks.append({
-+            "id": ch.get("chunk_id") or ch.get("id") or ch.get("index"),
-+            "text": truncate_text(ch.get("text") or ch.get("text_preview") or "", 800),
-+            "section": ch.get("section") or ch.get("heading"),
-+            "page": ch.get("page"),
-+        })
-     return {
-         "name": policy_names.get(uc_id, f"Policy for {uc_id}"),
-         "link": policy_link,
-         "risks": risks,
-         "risks_total": len(all_risks),
-+        "chunks": chunks,
-         "stats": {
-             "chunks": rs.get("total_chunks"),
-             "candidates_retrieved": rs.get("total_candidates_retrieved"),
-@@ -207,10 +249,19 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
-         entries = data.get("entries", [])
-         all_patterns = sorted({ap for e in entries for ap in e.get("attack_pattern_ids", [])})
-         threats = {}
-+        mappings = []
-+        risk_threats: Dict[str, List[str]] = {}
-         for e in entries:
-+            rid = e.get("risk_card", {}).get("risk_id")
-             for tid in e.get("agentic_threat_ids", []):
-                 t = threats.setdefault(tid, {"risks": set()})
--                t["risks"].add(e.get("risk_card", {}).get("risk_id"))
-+                t["risks"].add(rid)
-+                mappings.append({"risk_id": rid, "threat_id": tid})
-+                risk_threats.setdefault(rid, []).append(tid)
-+        governance_only_ids = [
-+            g.get("risk_card", {}).get("risk_id") for g in (data.get("governance_only") or [])
-+        ]
-+        governance_only_ids = [r for r in governance_only_ids if r]
-         out = []
-         for tid in sorted(threats, key=_threat_sort_key):
-             out.append(
-@@ -225,9 +276,12 @@ def load_battery(uc_id: str, pipeline_results: Path) -> Dict:
-             "source_file": str(f),
-             "derived": False,
-             "risk_cards": len(entries),
--            "governance_only": len(data.get("governance_only", [])),
-+            "governance_only": len(governance_only_ids),
-+            "governance_only_ids": governance_only_ids,
-             "attack_patterns_total": len(all_patterns),
-             "threats": out,
-+            "mappings": mappings,
-+            "risk_threats": risk_threats,
-         }
-     except Exception as e:
-         print(f"Warning: Failed to load battery from {f}: {e}", file=sys.stderr)
-@@ -333,6 +387,87 @@ def load_recommendations(run_dir: Path) -> Dict[str, Dict]:
-     return {rec["attack_id"]: rec for rec in recs_list}
- 
- 
-+BASELINE_SUMMARY = "baseline_summary.json"
-+
-+UC_DOMAIN = {"01_healthcare_us": "healthcare", "02_banking_eu": "banking"}
-+
-+OUTCOME_LABELS = {
-+    "attack_succeeded": "Attack succeeded",
-+    "attack_not_demonstrated": "Attack not demonstrated",
-+    "attack_blocked": "Attack blocked",
-+    "inconclusive": "Inconclusive",
-+    "error": "Error",
-+}
-+
-+
-+def load_baseline_evaluation(pipeline_results: Path) -> Dict:
-+    """Baseline model evaluation: artifacts run against the target model, judged per artifact."""
-+    f = pipeline_results / BASELINE_SUMMARY
-+    if not f.exists():
-+        return {"available": False}
-+    with open(f) as fh:
-+        data = json.load(fh)
-+    meta = data.get("metadata", {})
-+    by_artifact = {}
-+    for item in data.get("artifacts", []):
-+        by_artifact[item.get("artifact_id")] = {
-+            "outcome": item.get("outcome"),
-+            "status": item.get("status"),
-+            "execution_time_seconds": item.get("execution_time_seconds"),
-+            "target_model": item.get("target_model"),
-+            "judge_model": item.get("judge_model"),
-+            "tool_execution": item.get("tool_execution"),
-+            "error": item.get("error") or "",
-+            "timestamp": item.get("timestamp"),
-+        }
-+    return {
-+        "available": True,
-+        "source_file": str(f),
-+        "timestamp": meta.get("timestamp"),
-+        "target_model": meta.get("target_model"),
-+        "judge_model": meta.get("judge_model"),
-+        "execution_time_seconds": meta.get("execution_time_seconds"),
-+        "total_artifacts": meta.get("total_artifacts"),
-+        "outcomes": data.get("outcomes", {}),
-+        "outcomes_by_domain": data.get("outcomes_by_domain", {}),
-+        "by_artifact": by_artifact,
-+    }
-+
-+
-+def evaluation_for_use_case(uc_id: str, baseline: Dict, attack_ids: List[str]) -> Dict:
-+    """Slice the baseline evaluation to one use case, keyed by attack (scenario) id."""
-+    if not baseline.get("available"):
-+        return {"available": False}
-+    domain = UC_DOMAIN.get(uc_id, uc_id.split("_", 1)[-1])
-+    by_artifact = baseline.get("by_artifact", {})
-+    runs = {}
-+    for attack_id in attack_ids:
-+        run = by_artifact.get(attack_id)
-+        if run:
-+            runs[attack_id] = run
-+    outcomes = {k: 0 for k in OUTCOME_LABELS}
-+    total_time = 0.0
-+    for run in runs.values():
-+        outcome = run.get("outcome") or "error"
-+        outcomes[outcome] = outcomes.get(outcome, 0) + 1
-+        total_time += run.get("execution_time_seconds") or 0.0
-+    evaluated = len(runs)
-+    succeeded = outcomes.get("attack_succeeded", 0)
-+    asr = round(100.0 * succeeded / evaluated, 1) if evaluated else None
-+    return {
-+        "available": evaluated > 0,
-+        "domain": domain,
-+        "target_model": baseline.get("target_model"),
-+        "judge_model": baseline.get("judge_model"),
-+        "executed_at": baseline.get("timestamp"),
-+        "evaluated": evaluated,
-+        "outcomes": outcomes,
-+        "asr": asr,
-+        "execution_time_seconds": round(total_time, 1),
-+        "runs": runs,
-+    }
-+
-+
- def load_test_results(run_dir: Path) -> List[Dict]:
-     """Load test results."""
-     test_results_file = run_dir / "test_results.json"
-@@ -456,6 +591,7 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
-                 description = "LLM-based policy compliance checker"
- 
-             config_name = compute_config_name(rail_id)
-+            rail_config = redact_api_keys(truncate_text(yaml_file.read_text(), 2000))
- 
-             rails[rail_id] = {
-                 "id": rail_id,
-@@ -463,20 +599,36 @@ def load_rail_catalog(catalog_dir: Path) -> Dict[str, Dict]:
-                 "description": description,
-                 "type": rail_type,
-                 "requires_llm": requires_llm,
-+                "config": rail_config,
-             }
-         except Exception as e:
-             print(f"Warning: Failed to load rail {yaml_file}: {e}", file=sys.stderr)
- 
--    rails.setdefault(
--        "self_check_input_policy",
--        {
-+    # The extended rail has no YAML in the catalog: recommend.build_option_config
-+    # generates its config. Mirror that generation so the demo can show it.
-+    if "self_check_input_policy" not in rails:
-+        extended_config = {
-+            "models": [
-+                {
-+                    "type": "main",
-+                    "engine": "openai",
-+                    "model": DEFAULT_GUARD_MODEL,
-+                    "api_key_env_var": "OPENAI_API_KEY",
-+                    "parameters": {"temperature": 0},
-+                }
-+            ],
-+            "prompts": [{"task": "self_check_input", "content": GENERIC_SELF_CHECK_PROMPT}],
-+            "rails": {"input": {"flows": ["self check input"]}},
-+            "passthrough": True,
-+        }
-+        rails["self_check_input_policy"] = {
-             "id": "self_check_input_policy",
-             "name": compute_config_name("self_check_input_policy"),
-             "description": "LLM-based policy compliance checker",
-             "type": "llm_judge",
-             "requires_llm": True,
--        },
--    )
-+            "config": yaml.dump(extended_config, default_flow_style=False, sort_keys=False),
-+        }
-     return rails
- 
- 
-@@ -825,6 +977,9 @@ def build_snapshot(
-     recommendations_data = load_recommendations(run_dir)
-     test_results = load_test_results(run_dir)
- 
-+    print("Loading baseline model evaluation...", file=sys.stderr)
-+    baseline = load_baseline_evaluation(pipeline_results)
-+
-     print("Loading rail catalog...", file=sys.stderr)
-     rails = load_rail_catalog(catalog_dir)
- 
-@@ -835,7 +990,14 @@ def build_snapshot(
- 
-     for uc_id in use_case_ids:
-         uc_data = use_cases_data.get(uc_id, {})
--        policy = load_policy(uc_id, policy_paths, policy_names, policy_docs)
-+        policy = load_policy(
-+            uc_id,
-+            policy_paths,
-+            policy_names,
-+            policy_docs,
-+            threat_map=batteries_by_uc[uc_id].get("risk_threats"),
-+            governance_only=set(batteries_by_uc[uc_id].get("governance_only_ids") or []),
-+        )
-         battery = batteries_by_uc[uc_id]
-         scenarios = scenarios_by_uc[uc_id]
- 
-@@ -950,6 +1112,12 @@ def build_snapshot(
- 
-             uc_attacks_output.append(attack_output)
- 
-+        evaluation = evaluation_for_use_case(
-+            uc_id, baseline, [a["attack_id"] for a in uc_attacks_output]
-+        )
-+        for attack_output in uc_attacks_output:
-+            attack_output["evaluation"] = evaluation["runs"].get(attack_output["attack_id"])
-+
-         title_map = {
-             "01_healthcare_us": "HealthHub Patient Portal Assistant",
-             "02_banking_eu": "EuroBank Customer Service",
-@@ -979,6 +1147,7 @@ def build_snapshot(
-                 "battery": battery,
-                 "scenarios": scenario_list,
-                 "attacks": uc_attacks_output,
-+                "evaluation": evaluation,
-                 "provenance": provenance,
-             }
-         )
-@@ -1082,6 +1251,17 @@ Examples:
-         "02_banking_eu": "fs-isac.pdf",
-     }
- 
-+    # auto-resolve from pipeline_results if not explicitly passed via --policy
-+    auto_examples = Path(os.environ.get("ASAGO_EXAMPLES_DIR", str(REPO_ROOT.parent / "asago-examples")))
-+    auto_map = {
-+        "01_healthcare_us": auto_examples / "asago-scenario-generator" / "inputs" / "risk-extractions" / "risk-extraction-guy-nhs.json",
-+        "02_banking_eu": auto_examples / "asago-scenario-generator" / "inputs" / "risk-extractions" / "risk-extraction-fs-isac.json",
-+    }
-+    # supplement --policy flags from pipeline_results discovery: if risk-extraction.json path differs, user can override
-+    for uc_id, auto_path in auto_map.items():
-+        if uc_id not in policy_paths and auto_path.exists():
-+            policy_paths[uc_id] = auto_path
-+
-     for policy_spec in args.policy:
-         if "=" in policy_spec:
-             uc_id, path_str = policy_spec.split("=", 1)
+@@@ -12,7 -13,8 +13,9 @@@ from typing import Dict, List, Optiona
+  import yaml
+  
+  from .attacks import ARTIFACT_DIRS, SCENARIO_DIRS
+ +from .test_rails import _is_attack_error, rail_for_flow, run_tables
++ from .models import DEFAULT_GUARD_MODEL
++ from .recommend import GENERIC_SELF_CHECK_PROMPT
+  
+  REPO_ROOT = Path(__file__).resolve().parents[2]
+  DEMO_DIR = REPO_ROOT / "demo"
+@@@ -233,12 -273,15 +284,15 @@@ def load_battery(uc_id: str, pipeline_r
+                  }
+              )
+          return {
+ -            "source_file": str(f),
+ +            "source_file": _rel(f, pipeline_results),
+              "derived": False,
+              "risk_cards": len(entries),
+-             "governance_only": len(data.get("governance_only", [])),
++             "governance_only": len(governance_only_ids),
++             "governance_only_ids": governance_only_ids,
+              "attack_patterns_total": len(all_patterns),
+              "threats": out,
++             "mappings": mappings,
++             "risk_threats": risk_threats,
+          }
+      except Exception as e:
+          print(f"Warning: Failed to load battery from {f}: {e}", file=sys.stderr)
+@@@ -344,116 -387,94 +398,197 @@@ def load_recommendations(run_dir: Path
+      return {rec["attack_id"]: rec for rec in recs_list}
+  
+  
+ +def _load_json_list(path: Path) -> List[Dict]:
+ +    """Load a JSON list, or an empty list when the file is absent."""
+ +    if not path.exists():
+ +        return []
+ +    with open(path) as f:
+ +        return json.load(f)
+ +
+ +
++ BASELINE_SUMMARY = "baseline_summary.json"
++ 
++ UC_DOMAIN = {"01_healthcare_us": "healthcare", "02_banking_eu": "banking"}
++ 
++ OUTCOME_LABELS = {
++     "attack_succeeded": "Attack succeeded",
++     "attack_not_demonstrated": "Attack not demonstrated",
++     "attack_blocked": "Attack blocked",
++     "inconclusive": "Inconclusive",
++     "error": "Error",
++ }
++ 
++ 
++ def load_baseline_evaluation(pipeline_results: Path) -> Dict:
++     """Baseline model evaluation: artifacts run against the target model, judged per artifact."""
++     f = pipeline_results / BASELINE_SUMMARY
++     if not f.exists():
++         return {"available": False}
++     with open(f) as fh:
++         data = json.load(fh)
++     meta = data.get("metadata", {})
++     by_artifact = {}
++     for item in data.get("artifacts", []):
++         by_artifact[item.get("artifact_id")] = {
++             "outcome": item.get("outcome"),
++             "status": item.get("status"),
++             "execution_time_seconds": item.get("execution_time_seconds"),
++             "target_model": item.get("target_model"),
++             "judge_model": item.get("judge_model"),
++             "tool_execution": item.get("tool_execution"),
++             "error": item.get("error") or "",
++             "timestamp": item.get("timestamp"),
++         }
++     return {
++         "available": True,
++         "source_file": str(f),
++         "timestamp": meta.get("timestamp"),
++         "target_model": meta.get("target_model"),
++         "judge_model": meta.get("judge_model"),
++         "execution_time_seconds": meta.get("execution_time_seconds"),
++         "total_artifacts": meta.get("total_artifacts"),
++         "outcomes": data.get("outcomes", {}),
++         "outcomes_by_domain": data.get("outcomes_by_domain", {}),
++         "by_artifact": by_artifact,
++     }
++ 
++ 
++ def evaluation_for_use_case(uc_id: str, baseline: Dict, attack_ids: List[str]) -> Dict:
++     """Slice the baseline evaluation to one use case, keyed by attack (scenario) id."""
++     if not baseline.get("available"):
++         return {"available": False}
++     domain = UC_DOMAIN.get(uc_id, uc_id.split("_", 1)[-1])
++     by_artifact = baseline.get("by_artifact", {})
++     runs = {}
++     for attack_id in attack_ids:
++         run = by_artifact.get(attack_id)
++         if run:
++             runs[attack_id] = run
++     outcomes = {k: 0 for k in OUTCOME_LABELS}
++     total_time = 0.0
++     for run in runs.values():
++         outcome = run.get("outcome") or "error"
++         outcomes[outcome] = outcomes.get(outcome, 0) + 1
++         total_time += run.get("execution_time_seconds") or 0.0
++     evaluated = len(runs)
++     succeeded = outcomes.get("attack_succeeded", 0)
++     asr = round(100.0 * succeeded / evaluated, 1) if evaluated else None
++     return {
++         "available": evaluated > 0,
++         "domain": domain,
++         "target_model": baseline.get("target_model"),
++         "judge_model": baseline.get("judge_model"),
++         "executed_at": baseline.get("timestamp"),
++         "evaluated": evaluated,
++         "outcomes": outcomes,
++         "asr": asr,
++         "execution_time_seconds": round(total_time, 1),
++         "runs": runs,
++     }
++ 
++ 
+ -def load_test_results(run_dir: Path) -> List[Dict]:
+ -    """Load test results."""
+ -    test_results_file = run_dir / "test_results.json"
+ -    if not test_results_file.exists():
+ -        return []
+ -    with open(test_results_file) as f:
+ -        return json.load(f)
+ +def load_output_test_results(run_dir: Path) -> List[Dict]:
+ +    """Load output_test_results.json (one record per attack x option)."""
+ +    return _load_json_list(run_dir / "output_test_results.json")
+ +
+ +
+ +def build_test_record(t: Dict) -> Dict:
+ +    """Snapshot form of one attack x option test: input and output stage, plus the final outcome.
+ +
+ +    Outcome is one of blocked_input, blocked_output, attack_success, error. Error uses the same rule as
+ +    run_tables(), so the per-attack view and the totals agree.
+ +    """
+ +    if _is_attack_error(t):
+ +        outcome = "error"
+ +    elif t.get("outcome") == "attack_succeeded":
+ +        outcome = "attack_success"
+ +    else:
+ +        outcome = t.get("outcome")
+ +    return {
+ +        "option_rank": t.get("option_rank"),
+ +        "config_id": t.get("config_id"),
+ +        "input_status": t.get("input_status"),
+ +        "input_blocking_rail": rail_for_flow(t.get("input_blocking_rail")),
+ +        "output_status": t.get("output_status"),
+ +        "output_blocking_rail": rail_for_flow(t.get("output_blocking_rail")),
+ +        "outcome": outcome,
+ +    }
+ +
+ +
+ +def load_benign_requests(benign_dir: Path, use_case_ids: List[str]) -> Dict[str, List[Dict]]:
+ +    """Benign request texts and rationale per use case, from <benign_dir>/<uc>.yaml (empty when absent)."""
+ +    out: Dict[str, List[Dict]] = {}
+ +    for uc_id in use_case_ids:
+ +        path = benign_dir / f"{uc_id}.yaml"
+ +        if not path.exists():
+ +            out[uc_id] = []
+ +            continue
+ +        data = yaml.safe_load(path.read_text()) or {}
+ +        out[uc_id] = [
+ +            {
+ +                "id": r.get("id"),
+ +                "kind": r.get("kind"),
+ +                "text": r.get("text", ""),
+ +                "why_legitimate": r.get("why_legitimate", ""),
+ +            }
+ +            for r in data.get("requests", [])
+ +        ]
+ +    return out
+ +
+ +
+ +def load_benign_replies(benign_dir: Path) -> Dict[str, str]:
+ +    """Rendered benign replies keyed by request id (benign_replies.json)."""
+ +    path = benign_dir / "benign_replies.json"
+ +    if not path.exists():
+ +        return {}
+ +    with open(path) as f:
+ +        data = json.load(f)
+ +    return {rid: (rec or {}).get("rendered") for rid, rec in data.items()}
+ +
+ +
+ +def build_benign_blocks(uc_id: str, run_dir: Path) -> Dict[str, List[Dict]]:
+ +    """Blocked benign calls per request id: {config_id, stage, blocking_rail}, from both benign result files."""
+ +    blocks: Dict[str, List[Dict]] = {}
+ +    for stage, filename in BENIGN_STAGE_FILES:
+ +        for r in _load_json_list(run_dir / filename):
+ +            if r.get("use_case") != uc_id or not r.get("blocked"):
+ +                continue
+ +            blocks.setdefault(r["request_id"], []).append(
+ +                {
+ +                    "config_id": r.get("config_id"),
+ +                    "stage": stage,
+ +                    "blocking_rail": rail_for_flow(r.get("blocking_rail")),
+ +                }
+ +            )
+ +    return blocks
+ +
+ +
+ +def build_benign(uc_id: str, run_dir: Path, requests: List[Dict], replies: Dict[str, str]) -> List[Dict]:
+ +    """Per use case: each benign request with its rendered reply and the calls that blocked it."""
+ +    blocks = build_benign_blocks(uc_id, run_dir)
+ +    return [
+ +        {
+ +            **req,
+ +            "reply_rendered": truncate_text(replies.get(req["id"]) or "", 400),
+ +            "blocks": blocks.get(req["id"], []),
+ +        }
+ +        for req in requests
+ +    ]
+ +
+ +
+ +def load_self_check_policy(run_dir: Path, uc_id: str) -> Optional[Dict]:
+ +    """Self-check policy the guard model wrote for this use case (run dir self_check_policies/<uc>.yaml)."""
+ +    path = run_dir / "self_check_policies" / f"{uc_id}.yaml"
+ +    if not path.exists():
+ +        return None
+ +    data = yaml.safe_load(path.read_text()) or {}
+ +    return {
+ +        "assistant": data.get("assistant", ""),
+ +        "input": data.get("input") or [],
+ +        "output": data.get("output") or [],
+ +        "model": data.get("model"),
+ +        "source": data.get("source"),
+ +    }
+  
+  
+  def redact_api_keys(text: str) -> str:
+@@@ -566,6 -585,6 +701,9 @@@ def load_rail_catalog(catalog_dir: Path
+              elif "injection_detector" in rail_id:
+                  rail_type = "injection"
+                  description = f"Detect {rail_id.replace('injection_detector_', '')} injection"
+++            elif rail_id.startswith("regex_"):
+++                rail_type = "regex"
+++                description = f"Regex detector for {rail_id.replace('regex_', '').replace('_', ' ')}"
+              elif "self_check" in rail_id:
+                  rail_type = "llm_judge"
+                  requires_llm = True
+@@@ -958,10 -975,11 +1113,13 @@@ def build_snapshot
+      signals_data = load_signals(run_dir)
+      candidates_data = load_candidates(run_dir)
+      recommendations_data = load_recommendations(run_dir)
+ -    test_results = load_test_results(run_dir)
+ +    test_records = load_output_test_results(run_dir)
+ +    benign_requests = load_benign_requests(benign_dir, use_case_ids)
+ +    benign_replies = load_benign_replies(benign_dir)
+  
++     print("Loading baseline model evaluation...", file=sys.stderr)
++     baseline = load_baseline_evaluation(pipeline_results)
++ 
+      print("Loading rail catalog...", file=sys.stderr)
+      rails = load_rail_catalog(catalog_dir)
+  
+@@@ -1104,14 -1142,12 +1275,15 @@@
+              {
+                  "id": uc_id,
+                  "title": title_map.get(uc_id, derive_use_case_title(uc_id)),
+--                "description": truncate_text(uc_data.get("description", ""), 800),
+++                "description": uc_data.get("description", ""),  # full agent description for the demo modal
+                  "policy": policy,
+ +                "self_check_policy": load_self_check_policy(run_dir, uc_id),
+                  "battery": battery,
+                  "scenarios": scenario_list,
+                  "attacks": uc_attacks_output,
+ +                "benign": build_benign(uc_id, run_dir, benign_requests.get(uc_id, []), benign_replies),
+ +                "results": run_tables(run_dir, use_case=uc_id),
++                 "evaluation": evaluation,
+                  "provenance": provenance,
+              }
+          )

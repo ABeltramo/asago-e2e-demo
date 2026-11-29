@@ -47,7 +47,7 @@ Each click reveals one column. Selections cascade left to right.
 | 3 | Scenario Generator | Threats mapped from the selected risk, then scenarios per threat | `threat-surface.yaml`, scenarios |
 | 4 | Artifact Generator | Attack artifact for the selected scenario, including prompt turns | artifact records |
 | 5 | Model Evaluation | Attack success rate (ASR) and one row per evaluated artifact | `baseline_summary.json` |
-| 6 | Guardrail Recommender | Recommended rail, NeMo `/v1/checks` test results and the rail configuration | recommendations, test results, rail catalog |
+| 6 | Guardrail Recommender | Recommended input/output rails, NeMo `/v1/checks` results and the rail configuration | recommendations, test results, rail catalog |
 
 Notes on the behaviour:
 
@@ -139,9 +139,7 @@ vendor/                    PatternFly, Asago branding tokens, logo, marked.js
   section numbering, but a quoted sentence does not always appear verbatim in the
   displayed document. Excerpts use the chunk text from the snapshot, so they stay
   accurate; only the full-document view differs.
-- All 28 attacks map to threat `T10`, so only `T10` scenarios have artifacts.
-  The demo therefore starts on a risk that reaches an artifact.
-- `data/snapshot.json` is about 750 KB. It is loaded in full on page load.
+- `data/snapshot.json` is about 1.2 MB. It is loaded in full on page load.
 
 ## Credits
 

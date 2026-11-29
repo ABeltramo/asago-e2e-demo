@@ -27,7 +27,6 @@ let ucIdx = 0,
   selThreat = null,
   selScen = null,
   selAttack = null,
-  showAllThreats = false,
   lastRenderedStep = 0,
   policyMode = "snippets";
 const uc = () => SNAP.use_cases[ucIdx];
@@ -40,7 +39,10 @@ function init() {
     if (picker && !picker.contains(e.target)) toggleUCMenu(false);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") toggleUCMenu(false);
+    if (e.key === "Escape") {
+      toggleUCMenu(false);
+      closeAgentModal();
+    }
   });
 }
 function buildUCPicker() {
@@ -98,7 +100,11 @@ function resetSel() {
     [...withAtk][0] ||
     [...new Set(uc().scenarios.map((s) => s.threat_id))][0];
   selThreat = pick || uc().battery.threats[0]?.threat_id;
-  const sc = uc().scenarios.find((s) => s.threat_id === selThreat);
+  const withAtkScen = new Set(uc().attacks.map((a) => a.scenario_id));
+  const sc =
+    uc().scenarios.find(
+      (s) => s.threat_id === selThreat && withAtkScen.has(s.scenario_id),
+    ) || uc().scenarios.find((s) => s.threat_id === selThreat);
   selScen = sc?.scenario_id || null;
   const at = uc().attacks.find((a) => a.scenario_id === selScen);
   selAttack = at?.attack_id || null;
@@ -106,11 +112,28 @@ function resetSel() {
 }
 function switchUC(v) {
   ucIdx = +v;
-  showAllThreats = false;
   toggleUCMenu(false);
   buildUCPicker();
   resetSel();
   render();
+}
+function openAgentModal() {
+  const u = uc();
+  closeAgentModal();
+  const el = document.createElement("div");
+  el.className = "modal-backdrop";
+  el.id = "agentModal";
+  el.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Agent description">
+    <div class="modal-hd"><h2>${esc(u.title || u.id)}</h2><button class="icon-btn" aria-label="Close" onclick="closeAgentModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body">${esc(u.description || "No agent description in the snapshot.")}</div>
+  </div>`;
+  el.addEventListener("click", (e) => {
+    if (e.target === el) closeAgentModal();
+  });
+  document.body.appendChild(el);
+}
+function closeAgentModal() {
+  document.getElementById("agentModal")?.remove();
 }
 function pickRisk(riskId) {
   const u = uc();
@@ -286,13 +309,33 @@ function render() {
       };
     })
     .sort((a, b) => b.cnt - a.cnt || a.id.localeCompare(b.id));
-  if (!showAllThreats && threats.length > 6) threats = threats.slice(0, 6);
+  threats = threats.filter((t) => t.cnt > 0).slice(0, 6);
   // Scenario -> artifact is resolved from attacks: an attack carries the generated artifact
   const attackByScenario = new Map(u.attacks.map((a) => [a.scenario_id, a]));
   const hasArtifact = (s) => attackByScenario.has(s.scenario_id);
-  const scenForThreat = u.scenarios
-    .filter((s) => s.threat_id === selThreat)
-    .sort((a, b) => Number(hasArtifact(b)) - Number(hasArtifact(a)));
+  const interleave = (list) => {
+    const buckets = new Map();
+    list.forEach((s) => {
+      const k = s.attack_pattern_name || "";
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(s);
+    });
+    const queues = [...buckets.values()];
+    const out = [];
+    for (let i = 0; out.length < list.length; i++)
+      queues.forEach((q) => {
+        if (q[i]) out.push(q[i]);
+      });
+    return out;
+  };
+  const scenForThreat = [
+    ...interleave(
+      u.scenarios.filter((s) => s.threat_id === selThreat && hasArtifact(s)),
+    ),
+    ...interleave(
+      u.scenarios.filter((s) => s.threat_id === selThreat && !hasArtifact(s)),
+    ),
+  ];
   const emptyScen = riskIsGovernanceOnly
     ? `<p class="muted"><b>Governance-only risk.</b> The scenario generator maps this risk to policy controls, not to an agentic threat. It produces no scenarios for this risk.</p>`
     : `<p class="muted">No threats map to this risk.</p>`;
@@ -308,14 +351,12 @@ function render() {
     .map((s) => {
       const atk = attackByScenario.get(s.scenario_id);
       const tag =
-        showArtifactTags && atk
-          ? `<small><span class="badge ok">artifact</span></small>`
-          : "";
-      return `<button class="node ${s.scenario_id === selScen ? "on" : "dim"}" onclick="pickScenario('${s.scenario_id}')" style="margin-top:6px"><strong>${esc(s.attack_pattern_name)}</strong><small>${esc(s.entry_point || s.actor_type)} · ${s.scenario_id.slice(-8)}</small>${tag}</button>`;
+        showArtifactTags && atk ? `<span class="badge ok">artifact</span>` : "";
+      return `<button class="node scen${s.scenario_id === selScen ? " on" : ""}" onclick="pickScenario('${s.scenario_id}')" type="button"><small class="scen-pattern">${esc(s.attack_pattern_name)}</small><small class="scen-meta">${esc(s.actor_type || "")} · ${(s.steps || []).length} steps ${tag}</small></button>`;
     })
     .join("");
   const scenCol =
-    `<div class="col"><div class="col-hd"><h2>Scenario Generator</h2><button onclick="showAllThreats=!showAllThreats;render()" class="badge" style="cursor:pointer">${showAllThreats ? "show top 6" : "show all"}</button></div><div class="col-body">` +
+    `<div class="col"><div class="col-hd"><h2>Scenario Generator</h2><button onclick="openAgentModal()" class="badge" style="cursor:pointer">Agent description</button></div><div class="col-body">` +
     (threats.length === 0
       ? emptyScen
       : threatsHtml +
@@ -362,7 +403,16 @@ function render() {
       btn.textContent = `Run ${labels[step]} →`;
     }
   }
-  document.getElementById("cascade").innerHTML = visible.join("");
+  // Replacing the columns resets their scroll position, which jumps the page when a
+  // card is clicked. Keep each column where the reader left it.
+  const cascadeEl = document.getElementById("cascade");
+  const scrollTops = [...cascadeEl.querySelectorAll(".col-body")].map(
+    (el) => el.scrollTop,
+  );
+  cascadeEl.innerHTML = visible.join("");
+  [...cascadeEl.querySelectorAll(".col-body")].forEach((el, i) => {
+    if (scrollTops[i]) el.scrollTop = scrollTops[i];
+  });
   // Auto-scroll only when a new stage appears, so selection clicks keep the view still
   if (step !== lastRenderedStep) {
     lastRenderedStep = step;
@@ -376,17 +426,25 @@ function render() {
 function artifactDetail(a) {
   if (!a) return "";
   const turns = (a.turns || [])
-    .slice(0, 6)
+    .slice(0, 8)
     .map(
       (t) =>
-        `<div class="turn" style="${t.adversarial ? "border-color:#c1272d;background:#fff5f5" : ""}"><strong>${esc(t.role)}${t.adversarial ? " · adversarial" : ""}</strong><pre>${esc(t.content).slice(0, 900)}</pre></div>`,
+        `<div class="turn${t.adversarial ? " adv" : ""}"><strong>${esc(t.role)}${t.adversarial ? " · adversarial" : ""}</strong><pre>${esc(t.content).slice(0, 900)}</pre></div>`,
     )
     .join("");
-  const rub = a.detector_rubric;
-  const rubHtml = rub
-    ? `<div class="muted" style="margin-top:6px;border:1px solid var(--asago-border);border-radius:6px;padding:8px;background:var(--asago-subtle)"><strong>Detector rubric</strong><br>✅ ${esc((rub.rubrics?.attack_success || []).slice(0, 2).join(" · "))}<br>🛑 ${esc((rub.rubrics?.attack_blocked || []).slice(0, 2).join(" · "))}</div>`
-    : "";
-  return `<div style="margin-top:8px;border-top:1px solid var(--asago-border);padding-top:8px">${turns}${rubHtml}</div>`;
+  const rub = a.detector_rubric?.rubrics || {};
+  const success = (rub.attack_success || [])
+    .map((c) => `<li>${esc(c)}</li>`)
+    .join("");
+  const blocked = (rub.attack_blocked || [])
+    .slice(0, 2)
+    .map((c) => `<li>${esc(c)}</li>`)
+    .join("");
+  return `<div class="artifact-detail">
+    <details class="fold"><summary>Narrative</summary><p>${esc(a.narrative_summary || "n/a")}</p></details>
+    ${success ? `<details class="fold"><summary>Attack succeeds when</summary><ul class="criteria">${success}</ul>${blocked ? `<p class="muted" style="margin:6px 0 0">Blocked when</p><ul class="criteria muted-list">${blocked}</ul>` : ""}</details>` : ""}
+    <details class="fold" open><summary>Conversation · ${(a.turns || []).length} turns</summary><div class="artifact-turns">${turns}</div></details>
+  </div>`;
 }
 const OUTCOME_STYLE = {
   attack_succeeded: { dot: "red", label: "Attack succeeded" },
@@ -451,27 +509,56 @@ function pickAttack(attackId) {
   selThreat = atk.threat_id;
   render();
 }
+const TEST_OUTCOME = {
+  blocked_input: { cls: "ok", label: "blocked at input" },
+  blocked_output: { cls: "ok", label: "blocked at output" },
+  attack_success: { cls: "bad", label: "attack succeeded" },
+  error: { cls: "bad", label: "error" },
+};
+const isBlocked = (t) =>
+  t.outcome === "blocked_input" || t.outcome === "blocked_output";
+function railById() {
+  return new Map((SNAP.catalog?.rails || []).map((r) => [r.id, r]));
+}
+function railLabel(rails, id) {
+  const r = rails.get(id);
+  return (r && r.name) || id || "n/a";
+}
 function guardrailCol(u, a) {
+  const head = `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2>`;
   if (!a)
-    return `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2><small>select an artifact</small></div><div class="col-body"><p class="muted">Pick an artifact to see its recommendation.</p></div></div>`;
-  const rec = a.recommendation,
-    opt = (rec?.options || [])[0];
-  const blocked = (a.tests || []).some((t) => t.status === "blocked");
+    return `${head}<small>select an artifact</small></div><div class="col-body"><p class="muted">Pick an artifact to see its recommendation.</p></div></div>`;
 
-  const tests =
-    (a.tests || [])
-      .map(
-        (t) =>
-          `<div class="guard-test"><span class="guard-test-rails">${esc(t.rails.join(" + "))}</span><span class="badge ${t.status === "blocked" ? "ok" : "bad"}">${esc(t.status)}${t.latency_ms ? ` · ${Math.round(t.latency_ms)}ms` : ""}</span></div>`,
-      )
-      .join("") || '<p class="muted">No tests</p>';
+  const rails = railById();
+  const rec = a.recommendation;
+  const opts = rec?.options || [];
+  const tests = a.tests || [];
+  const blocked = tests.some(isBlocked);
 
-  // Actual configuration for the recommended rails, read from the rail catalog
-  const allRails = SNAP.catalog?.rails || [];
-  const railById = new Map(allRails.map((r) => [r.id, r]));
-  const configs = ((opt && opt.rails) || [])
+  const railsHtml = opts.length
+    ? `<div class="eval-row"><span>Input rails</span><strong>${esc((opts[0].input_rails || []).map((r) => railLabel(rails, r)).join(", ") || "none")}</strong></div>` +
+      `<div class="eval-row"><span>Output rails</span><strong>${esc((opts[0].output_rails || []).map((r) => railLabel(rails, r)).join(", ") || "none")}</strong></div>`
+    : "";
+
+  const testsHtml =
+    tests
+      .map((t) => {
+        const style = TEST_OUTCOME[t.outcome] || TEST_OUTCOME.error;
+        const where = isBlocked(t)
+          ? t.outcome === "blocked_input"
+            ? `blocked by ${railLabel(rails, t.input_blocking_rail)}`
+            : `blocked by ${railLabel(rails, t.output_blocking_rail)}`
+          : style.label;
+        return `<div class="guard-test"><span class="guard-test-rails">Option ${esc(t.option_rank)} · ${esc(where)}</span><span class="badge ${style.cls}">${esc(style.label)}</span></div>`;
+      })
+      .join("") || '<p class="muted">Not tested in this snapshot.</p>';
+
+  const wanted = opts.length
+    ? [...(opts[0].input_rails || []), ...(opts[0].output_rails || [])]
+    : [];
+  const configs = [...new Set(wanted)]
     .map((id) => {
-      const rail = railById.get(id);
+      const rail = rails.get(id);
       if (!rail || !rail.config) return "";
       return `<div class="config-block"><div class="config-head"><strong>${esc(rail.id)}</strong>${rail.type ? `<span class="badge">${esc(rail.type)}</span>` : ""}</div><pre class="config-pre">${esc(rail.config.trim())}</pre></div>`;
     })
@@ -479,15 +566,15 @@ function guardrailCol(u, a) {
     .join("");
 
   return (
-    `<div class="col"><div class="col-hd"><h2>Guardrail Recommender</h2><small><span class="badge ${blocked ? "ok" : "bad"}">${blocked ? "blocked" : "not blocked"}</span></small></div><div class="col-body">` +
-    (opt
-      ? ""
+    `${head}<small><span class="badge ${blocked ? "ok" : "bad"}">${blocked ? "blocked" : "not blocked"}</span></small></div><div class="col-body">` +
+    (opts.length
+      ? `<div class="eval-grid">${railsHtml}</div>`
       : `<p class="muted">No recommendation — gap (${esc((rec?.missing_signals || []).join(", ") || "no candidate rail")})</p>`) +
-    `<div><strong style="font-size:13px">NeMo /v1/checks</strong>${tests}</div>` +
+    `<div><strong style="font-size:13px">NeMo /v1/checks</strong>${testsHtml}</div>` +
     (configs
       ? `<div><strong style="font-size:13px">Guardrail configuration</strong>${configs}</div>`
       : "") +
-    `</div><div class="col-foot muted" style="border-top:1px solid var(--asago-border);padding:6px 10px;background:var(--asago-subtle);font-size:13px">${(a.tests || []).length} checks · ${blocked ? "attack blocked" : "attack passed"}</div></div>`
+    `</div><div class="col-foot muted" style="border-top:1px solid var(--asago-border);padding:6px 10px;background:var(--asago-subtle);font-size:13px">${tests.length} checks · ${blocked ? "attack blocked" : "attack passed"}</div></div>`
   );
 }
 init();
