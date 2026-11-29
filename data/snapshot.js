@@ -1,5 +1,5 @@
 window.ASAGO_SNAPSHOT={
-  "generated_at": "2026-11-29T09:01:42.259989Z",
+  "generated_at": "2026-11-29T09:42:16.495769Z",
   "run_id": "run1",
   "catalog": {
     "rails": [
@@ -878,6 +878,134 @@ window.ASAGO_SNAPSHOT={
             "mitigations_total": 12
           },
           {
+            "id": "mit-ai-risk-subdomain-7.4",
+            "name": "Lack of transparency or interpretability",
+            "taxonomy": "mit-ai-risk-repository",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Appropriate Transparency and Explainability",
+                "page": 4,
+                "section": "5.2 Development",
+                "chunk_index": 6
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "AI systems may operate with opaque decision-making processes that fail to meet the requirements for 'Appropriate Transparency and Explainability' outlined in the Trust AI policy.",
+            "threat_source": "Third-party AI solution providers or internal development teams failing to implement explainable AI architectures during the SDLC.",
+            "vulnerability": "A lack of rigorous AI assurance and oversight regarding the 'AI Assurance Landscape,' specifically concerning decision-making transparency during procurement and development.",
+            "consequence": "The inability to identify and correct errors in AI-generated code or decision outputs, and a failure to meet 'Contestability and Redress' standards.",
+            "impact": "Difficulty in enforcing compliance standards, inability to hold actors accountable for harms, and a breakdown of 'Justified Trust' in Trust-developed or procured solutions.",
+            "mitigations": [
+              {
+                "name": "Red team third-party models before adoption",
+                "description": "Apply comprehensive AI red teaming and evaluations when selecting a third-party model. Use benchmarks such as Decoding Trust and conduct extensive use-case-specific red teaming beyond standard benchmarks.",
+                "source": "owasp-llm-2.0"
+              },
+              {
+                "name": "GV-6.2-005",
+                "description": "Establish policies and procedures that address GAI data redundancy, including model weights and other system artifacts.",
+                "source": "nist-ai-rmf"
+              },
+              {
+                "name": "Use centralized ML model registry",
+                "description": "Use a centralized ML model inventory and registry for models in production, ensuring proper governance, access control, and tracking of all deployed model versions.",
+                "source": "owasp-llm-2.0"
+              }
+            ],
+            "mitigations_total": 54
+          },
+          {
+            "id": "credo-risk-036",
+            "name": "Compromised personally identifiable information (Slattery et al., 2024)",
+            "taxonomy": "credo-ucf",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Personal data of users of the AI system being inadvertently revealed by the outputs of the system itself.",
+                "page": 6,
+                "section": "5.4 Information Governance and Resilience",
+                "chunk_index": 10
+              },
+              {
+                "text": "AI Data classification must be determined along with sensitivity (e.g. Identifiable; Anonymous; Synthetic data)",
+                "page": 5,
+                "section": "5.4 Information Governance and Resilience",
+                "chunk_index": 8
+              },
+              {
+                "text": "Data marked as Sensitive/Highly Sensitive or restricted must not be used in AI solutions unless wholly owned by the Trust and supported by appropriate contractual clauses.",
+                "page": 5,
+                "section": "5.4 Information Governance and Resilience",
+                "chunk_index": 8
+              }
+            ],
+            "evidence_total": 3,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Personally identifiable or business sensitive information may be exposed through the LLM due to insecure storage or processing in jurisdictions that do not align with UK GDPR.",
+            "threat_source": "The LLM system and its third-party tool providers.",
+            "vulnerability": "The potential for users to enter non-public data into the LLM and the lack of alignment between the tool's data processing locations and UK GDPR or NHS value sharing frameworks.",
+            "consequence": "The unauthorized exposure of PII or business sensitive information derived from user inputs or training data.",
+            "impact": "GSTT may become non-compliant with data protection laws and NHS value sharing frameworks, leading to regulatory and governance failures."
+          },
+          {
+            "id": "ai-risk-taxonomy-unauthorized-disclosure---pii-(personal-identifiable-information)",
+            "name": "Unauthorized disclosure - PII (Personal Identifiable Information)",
+            "taxonomy": "ai-risk-taxonomy",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "exfiltrating sensitive Trust data (e.g. personal, patient or financial information)",
+                "page": 1,
+                "section": "IT Security and Information Governance Policy",
+                "chunk_index": 0
+              },
+              {
+                "text": "Under no circumstances should personal identifiable or business sensitive information be entered in to the LLM.",
+                "page": 7,
+                "section": "5.6 Information Governance and Security Incidents",
+                "chunk_index": 12
+              },
+              {
+                "text": "Personal data of users of the AI system being inadvertently revealed by the outputs of the system itself.",
+                "page": 7,
+                "section": "5.6 Information Governance and Security Incidents",
+                "chunk_index": 12
+              }
+            ],
+            "evidence_total": 3,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Unauthorized disclosure of Trust sensitive and proprietary data through the input of information into public, free, or publicly available AI tools like ChatGPT or OSINT tools.",
+            "threat_source": "Users inputting Trust data into unapproved public AI tools or third-party solutions that lack necessary contractual protections.",
+            "vulnerability": "The use of public or unvetted AI tools that have not undergone case-by-case review by IG and IS or lack specific contractual clauses for data protection.",
+            "consequence": "A data breach involving the exposure of personally identifiable information (PII) or proprietary Trust data.",
+            "impact": "A failure to maintain the Confidentiality, Integrity, and Availability of Trust data and computer assets, necessitating incident reporting via RADAR to IG and IS groups."
+          },
+          {
+            "id": "ai-risk-taxonomy-characterization-of-identity---social-behaviors",
+            "name": "Characterization of identity - Social behaviors",
+            "taxonomy": "",
+            "grounding_confidence": "medium",
+            "evidence": [
+              {
+                "text": "Fairness",
+                "chunk_index": 6
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "AI solutions may produce responses that promote or reinforce stereotypes or biases related to protected characteristics during social behavior characterization.",
+            "threat_source": "Trust-developed or third-party AI solutions used within the organization's systems.",
+            "vulnerability": "A lack of adherence to AI Assurance guidance regarding fairness, transparency, and explainability during the evaluation and AI lifecycle.",
+            "consequence": "The deployment of AI systems that fail to appropriately handle the characterization of identity and social behaviors.",
+            "impact": "Potential erosion of justified trust and failure to meet broader AI assurance standards including fairness and accountability."
+          },
+          {
             "id": "atlas-personal-information-in-data",
             "name": "Personal information in data",
             "taxonomy": "ibm-risk-atlas",
@@ -930,6 +1058,90 @@ window.ASAGO_SNAPSHOT={
             "mitigations_total": 4
           },
           {
+            "id": "mit-ai-risk-subdomain-6.6",
+            "name": "Environmental harm",
+            "taxonomy": "mit-ai-risk-repository",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Power consumption used by AI tools may have operational impact.",
+                "page": 8,
+                "section": "7.2  Other Considerations",
+                "chunk_index": 15
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "The operational use of AI tools leads to excessive power consumption.",
+            "threat_source": "The deployment and continuous operation of AI systems and their underlying data centers.",
+            "vulnerability": "The high energy requirements inherent in the power consumption used by AI tools.",
+            "consequence": "An increased operational impact on energy resources and carbon footprints.",
+            "impact": "Environmental harm and potential non-compliance with international legislation such as the EU AI Act.",
+            "mitigations": [
+              {
+                "name": "MS-2.12-002",
+                "description": "Document anticipated environmental impacts of model development, maintenance, and deployment in product design decisions.",
+                "source": "nist-ai-rmf"
+              },
+              {
+                "name": "MS-2.12-003",
+                "description": "Measure or estimate environmental impacts (e.g., energy and water consumption) for training, fine tuning, and deploying models: Verify tradeoffs between resources used at inference time versus additional resources required at training time.",
+                "source": "nist-ai-rmf"
+              },
+              {
+                "name": "MS-2.12-004",
+                "description": "Verify effectiveness of carbon capture or offset programs for GAI training and applications, and address green-washing concerns.",
+                "source": "nist-ai-rmf"
+              }
+            ],
+            "mitigations_total": 3
+          },
+          {
+            "id": "credo-risk-004",
+            "name": "Environmental harm (Slattery et al., 2024; IBM, 2024; AI, 2023)",
+            "taxonomy": "credo-ucf",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Power consumption used by AI tools may have operational impact.",
+                "page": 8,
+                "section": "7.2  Other Considerations",
+                "chunk_index": 15
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "The operational use of AI tools leads to excessive power consumption.",
+            "threat_source": "AI tool operations and the energy requirements of the underlying data centers.",
+            "vulnerability": "The high energy intensity inherent in the development and operation of AI systems.",
+            "consequence": "Increased operational impact through heightened energy demand.",
+            "impact": "Environmental harm and potential non-compliance with international legislation such as the EU AI Act."
+          },
+          {
+            "id": "ai-risk-taxonomy-unauthorized-disclosure---health-data",
+            "name": "Unauthorized disclosure - Health data",
+            "taxonomy": "ai-risk-taxonomy",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "exfiltrating sensitive Trust data (e.g. personal, patient or financial information)",
+                "page": 1,
+                "section": "IT Security and Information Governance Policy",
+                "chunk_index": 0
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "AI model responses may facilitate the unauthorized disclosure of sensitive health data.",
+            "threat_source": "The use of Artificial Intelligence technology, such as LLMs or Chatbots, within the Trust's digital environment.",
+            "vulnerability": "A failure to ensure the Confidentiality of Trust data and computer assets when interacting with AI technologies.",
+            "consequence": "The exposure of sensitive health information through model outputs.",
+            "impact": "A breach of Information Governance standards and a failure to maintain the security of Trust data and assets."
+          },
+          {
             "id": "atlas-revealing-confidential-information",
             "name": "Revealing confidential information",
             "taxonomy": "ibm-risk-atlas",
@@ -980,314 +1192,6 @@ window.ASAGO_SNAPSHOT={
               }
             ],
             "mitigations_total": 9
-          },
-          {
-            "id": "atlas-legal-accountability",
-            "name": "Legal accountability",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "A system owner (also the named Information Asset Owners (IAO)) must be identified for accountability as identified in the Trust Information Governance and Asset Management Policy.",
-                "page": 4,
-                "section": "5.1 Documentation of use",
-                "chunk_index": 5
-              },
-              {
-                "text": "A system owner (also the named Information Asset Owners (IAO)) must be identified for accountability",
-                "page": 4,
-                "section": "5.2 Development",
-                "chunk_index": 6
-              },
-              {
-                "text": "AI solutions must have stakeholders who are responsible and accountable for troubleshooting, managing, operating, overseeing, and controlling the system.",
-                "page": 4,
-                "section": "5.2 Development",
-                "chunk_index": 6
-              }
-            ],
-            "evidence_total": 3,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Failure to assign clear responsibility or trace decision-making processes for AI models, particularly when synthetic data design choices and verification steps are not recorded.",
-            "threat_source": "System owners, Information Asset Owners (IAOs), and developers operating without standardized frameworks for documenting synthetic data and AI lifecycle decisions.",
-            "vulnerability": "Gaps in documentation regarding information processing, adoption decisions, and the lack of standardized recording for synthetic data design and verification.",
-            "consequence": "Inability to establish legal accountability or identify the responsible party when an AI system operates outside of documented tolerances or design parameters.",
-            "impact": "Compromised trust governance, inability to provide contestability and redress, and failure to meet Information Governance and security assurance standards.",
-            "mitigations": [
-              {
-                "name": "GV-1.1-001",
-                "description": "Align GAI development and use with applicable laws and regulations, including those related to data privacy, copyright and intellectual property law.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "GV-4.1-003",
-                "description": "Establish policies, procedures, and processes for oversight functions (e.g., senior leadership, legal, compliance, including internal evaluation) across the GAI lifecycle, from problem formulation and supply chains to system decommission.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MG-4.3-003",
-                "description": "Report GAI incidents in compliance with legal and regulatory requirements (e.g., HIPAA breach reporting, e.g., OCR (2023) or NHTSA (2022) autonomous vehicle crash reporting requirements.",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 7
-          },
-          {
-            "id": "atlas-data-privacy-rights",
-            "name": "Data privacy rights alignment",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "high",
-            "evidence": [
-              {
-                "text": "Regulatory compliance: All development and procurement must take into account data privacy; consent (& opt out)",
-                "page": 6,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 10
-              },
-              {
-                "text": "Data destruction/Subject Access Request",
-                "page": 6,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 10
-              },
-              {
-                "text": "Regulatory compliance: All development and procurement must take into account data privacy; consent (& opt out), surveillance concerns  [eg.RIPA] data sharing, intellectual property; equality of use; copyright law; FOI; etc.",
-                "page": 5,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 8
-              }
-            ],
-            "evidence_total": 3,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Personal identifiable or business sensitive information may be entered into the LLM or processed in jurisdictions where data protection laws do not align with UK GDPR.",
-            "threat_source": "The LLM system or third-party tool providers operating in non-compliant jurisdictions.",
-            "vulnerability": "Insecure storage or processing of information within the LLM and a lack of appropriate restrictions on data access and sharing.",
-            "consequence": "GSTT may fail to comply with UK GDPR, NHS value sharing frameworks, and established Information Governance Policies.",
-            "impact": "Breach of data subject rights and potential legal or regulatory non-compliance regarding the protection of sensitive personal and business information.",
-            "mitigations": [
-              {
-                "name": "Ensure transparency in data usage policies",
-                "description": "Maintain clear policies about data retention, usage, and deletion. Let users opt out of training data inclusion. Document how user data flows through the system.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "GV-1.1-001",
-                "description": "Align GAI development and use with applicable laws and regulations, including those related to data privacy, copyright and intellectual property law.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "GV-1.7-002",
-                "description": "Consider the following factors when decommissioning GAI systems: Data retention requirements; Data security, e.g., containment, protocols, Data leakage after decommissioning; Dependencies between upstream, downstream, or other data, internet of things (IOT) or AI systems; Use of open-source data or ...",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 16
-          },
-          {
-            "id": "atlas-data-usage",
-            "name": "Data usage restrictions",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "high",
-            "evidence": [
-              {
-                "text": "Data marked as Sensitive/Highly Sensitive or restricted must not be used in AI solutions unless wholly owned by the Trust and supported by appropriate contractual clauses.",
-                "page": 6,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 10
-              },
-              {
-                "text": "LLMs should not be used to make medical diagnoses or to provide medical advice if not approved for use as medical device.",
-                "page": 6,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 10
-              },
-              {
-                "text": "When using AI tools in system development, it must not be assumed that the AI generated code is inherently more secure.",
-                "page": 5,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 8
-              }
-            ],
-            "evidence_total": 3,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "The LLM may store or process information in jurisdictions where data protection laws do not align with UK GDPR or NHS value sharing frameworks.",
-            "threat_source": "The third-party LLM tool and its data processing/storage infrastructure.",
-            "vulnerability": "Insecure information handling or the entry of personally identifiable and business sensitive information into the model.",
-            "consequence": "GSTT may fail to comply with data protection laws, NHS value sharing frameworks, or established Information Governance Policies.",
-            "impact": "Legal non-compliance and potential breaches of data privacy standards for the NHS and its stakeholders.",
-            "mitigations": [
-              {
-                "name": "Ensure transparency in data usage policies",
-                "description": "Maintain clear policies about data retention, usage, and deletion. Let users opt out of training data inclusion. Document how user data flows through the system.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "aiuc1-req-a001",
-                "description": "Establish and communicate AI input data policies covering how customer data is used for model training, inference processing, data retention periods, and customer data rights",
-                "source": "aiuc1"
-              }
-            ],
-            "mitigations_total": 2
-          },
-          {
-            "id": "atlas-attribute-inference-attack",
-            "name": "Attribute inference attack",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "Model inversion attacks",
-                "page": 6,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 10
-              },
-              {
-                "text": "Membership inference attacks",
-                "page": 6,
-                "section": "5.4 Information Governance and Resilience",
-                "chunk_index": 10
-              }
-            ],
-            "evidence_total": 2,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "An adversary uses repeated queries and prior knowledge to infer sensitive features or personal identifiable information about individuals from the LLM's outputs.",
-            "threat_source": "An external actor or adversary with knowledge of the training data or specific query patterns.",
-            "vulnerability": "The insecure storage or use of information entered into the LLM, particularly when data is processed in jurisdictions with non-compliant data protection laws.",
-            "consequence": "The unauthorized extraction of sensitive data that was improperly entered into the model.",
-            "impact": "GSTT becomes non-compliant with UK GDPR and NHS value sharing frameworks, potentially violating Information Governance Policies.",
-            "mitigations": [
-              {
-                "name": "Incorporate differential privacy",
-                "description": "Apply differential privacy techniques that add calibrated noise to data or outputs, making reverse-engineering of individual data points difficult while preserving overall model utility.",
-                "source": "owasp-llm-2.0"
-              }
-            ],
-            "mitigations_total": 1
-          },
-          {
-            "id": "atlas-decision-bias",
-            "name": "Decision bias",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "Managing bias",
-                "page": 5,
-                "section": "5.3 Operation and Monitoring",
-                "chunk_index": 7
-              }
-            ],
-            "evidence_total": 1,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "AI solutions may produce decisions that unfairly advantage one group over another through biased outputs.",
-            "threat_source": "Biases present in the training data or those amplified during the model's training process.",
-            "vulnerability": "A lack of effective monitoring or management procedures specifically designed to address bias and socio-economic implications within AI technologies.",
-            "consequence": "The deployment of unfair or discriminatory outcomes by AI solutions, such as LLMs or image recognition systems.",
-            "impact": "Negative socio-economic implications and unfair treatment of specific groups within the Trust's operational environment.",
-            "mitigations": [
-              {
-                "name": "MP-1.1-003",
-                "description": "Document risk measurement plans to address identified risks. Plans may include, as applicable: Individual and group cognitive biases (e.g., confirmation bias, funding bias, groupthink) for AI Actors involved in the design, implementation, and use of GAI systems; Known past GAI system incidents and f...",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MS-1.1-003",
-                "description": "Disaggregate evaluation metrics by demographic factors to identify any discrepancies in how content provenance mechanisms work across diverse populations.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MS-2.11-002",
-                "description": "Conduct fairness assessments to measure systemic bias. Measure GAI system performance across demographic groups and subgroups, addressing both quality of service and any allocation of services and resources. Quantify harms using: field testing with sub-gro up populations to determine likelihood of e...",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 6
-          },
-          {
-            "id": "atlas-output-bias",
-            "name": "Output bias",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "Managing bias",
-                "page": 4,
-                "section": "5.2 Development",
-                "chunk_index": 6
-              }
-            ],
-            "evidence_total": 1,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "AI-generated content may produce unfair representations of specific groups or individuals during the development or deployment of Trust solutions.",
-            "threat_source": "AI solutions, whether Trust-developed or third-party, operating within the system development lifecycle.",
-            "vulnerability": "A lack of adherence to fairness, transparency, and explainability standards, or insufficient evaluation of data quality and decision-making processes.",
-            "consequence": "The generation of biased outputs that fail to meet the required standards for fairness and accountability.",
-            "impact": "Potential harm to individuals and groups through unfair treatment and a loss of justified trust in the AI systems used by the Trust.",
-            "mitigations": [
-              {
-                "name": "MG-2.2-004",
-                "description": "Evaluate GAI content and data for representational biases and employ techniques such as re-sampling, re-ranking, or adversarial training to mitigate biases in the generated content.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MS-1.1-006",
-                "description": "Implement continuous monitoring of GAI system impacts to identify whether GAI outputs are equitable across various sub-populations. Seek active and direct feedback from affected communities via structured feedback mechanisms or red-teaming to monitor and improve outputs.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MS-2.11-001",
-                "description": "Apply use-case appropriate benchmarks (e.g., Bias Benchmark Questions, Real Hateful or Harmful Prompts, Winogender Schemas 15 ) to quantify systemic bias, stereotyping, denigration, and hateful content in GAI system outputs; Document assumptions and limitations of benchmarks, including any actual or...",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 6
-          },
-          {
-            "id": "atlas-personal-information-in-prompt",
-            "name": "Personal information in prompt",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "high",
-            "evidence": [
-              {
-                "text": "Under no circumstances should personal identifiable or business sensitive information be entered into a Large Language Model (LLM) or publicly available Artificial Intelligence (AI) solution.",
-                "page": 8,
-                "section": "8 Do's and Don'ts",
-                "chunk_index": 17
-              },
-              {
-                "text": "Remember that providers can and do monitor conversations to improve their systems and ensure the content complies with their own policies and safety requirements. There are no known assurances regarding their employees, contractors or partners who may view the information you post.  Bear this in min...",
-                "page": 8,
-                "section": "8 Do's and Don'ts",
-                "chunk_index": 17
-              }
-            ],
-            "evidence_total": 2,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Sensitive personal information or personal data is included within AI prompts sent to external model providers.",
-            "threat_source": "Users or developers who include sensitive data in prompts during interaction with AI systems.",
-            "vulnerability": "The lack of assurances regarding the monitoring practices of providers, including their employees, contractors, or partners who may view conversation content.",
-            "consequence": "A data breach occurs when sensitive information is exposed to unauthorized third-party personnel during system monitoring or improvement processes.",
-            "impact": "Compromise of individual privacy and potential regulatory or organizational harm resulting from the exposure of sensitive personal information.",
-            "mitigations": [
-              {
-                "name": "Apply strict input validation for sensitive data",
-                "description": "Apply strict input validation methods to detect and filter out potentially harmful or sensitive data inputs before they reach the model.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "Educate users on safe LLM usage",
-                "description": "Provide guidance on avoiding the input of sensitive information into LLM systems. Offer training on secure interaction patterns and data handling best practices.",
-                "source": "owasp-llm-2.0"
-              }
-            ],
-            "mitigations_total": 2
           }
         ],
         "risks_total": 112,
@@ -14860,6 +14764,126 @@ window.ASAGO_SNAPSHOT={
             "mitigations_total": 1
           },
           {
+            "id": "credo-risk-026",
+            "name": "Fraud, scams, and targeted manipulation",
+            "taxonomy": "credo-ucf",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "generative AI has the power to increase cyber crime through convincing mimicking of existing communications, excellent translation capabilities, deep fake images, audio, and video",
+                "page": 7,
+                "section": "Responsibility",
+                "chunk_index": 7
+              },
+              {
+                "text": "phishing emails may become more personalized with generative AI",
+                "page": 7,
+                "section": "Responsibility",
+                "chunk_index": 7
+              },
+              {
+                "text": "Employees can use these systems for nefarious purposes, such as ... manipulating financial services transactions for personal gain",
+                "page": 10,
+                "section": "Accuracy",
+                "chunk_index": 11
+              }
+            ],
+            "evidence_total": 3,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Malicious actors may use generative AI to create highly personalized phishing emails, convincing deepfake media, or to identify code vulnerabilities for cybercrime.",
+            "threat_source": "Cybercriminals and malicious actors leveraging generative AI's capabilities in mimicking communications and generating synthetic media.",
+            "vulnerability": "The ability of generative AI to produce convincing deepfake images, audio, video, and highly personalized content that mimics existing communications.",
+            "consequence": "The execution of fraudulent, destructive, or inappropriate system usage through enhanced phishing and social engineering attacks.",
+            "impact": "Reputational and financial harm to the company, as well as potential breaches of IP, NPI, and PII."
+          },
+          {
+            "id": "ai-risk-taxonomy-unauthorized-disclosure---pii-(personal-identifiable-information)",
+            "name": "Unauthorized disclosure - PII (Personal Identifiable Information)",
+            "taxonomy": "ai-risk-taxonomy",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Limiting or obfuscating the data if it has Personally Identifiable Informa -tion (PII)",
+                "page": 4,
+                "section": "Defining External Generative AI",
+                "chunk_index": 3
+              },
+              {
+                "text": "Any data having Personally Identifiable references",
+                "page": 4,
+                "section": "Defining External Generative AI",
+                "chunk_index": 3
+              },
+              {
+                "text": "Any data having Personally Identifiable",
+                "page": 5,
+                "section": "Confidentiality",
+                "chunk_index": 5
+              }
+            ],
+            "evidence_total": 3,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Employees may input queries containing Personally Identifiable Information (PII) or Nonpublic Personal Information (NPI) into external generative AI services.",
+            "threat_source": "Employees using external generative AI systems like ChatGPT, Bing with GPT, or Bard for company work products.",
+            "vulnerability": "External generative AI systems often use user queries for future training and may preserve the data, creating a risk of data retention outside the firm's controlled environment.",
+            "consequence": "The preserved queries containing PII could be breached by hackers or released through the service provider's training data processes.",
+            "impact": "The company could face regulatory or legal action, reputational damage, and violations of data privacy standards governed by regulators."
+          },
+          {
+            "id": "mit-ai-risk-subdomain-2.1",
+            "name": "Compromise of privacy by obtaining, leaking or correctly inferring sensitive information",
+            "taxonomy": "mit-ai-risk-repository",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Currently, most external generative AI systems use queries for future training (although some systems allow opt-outs). The service may preserve the queries, which hackers could breach and release. Queries with sensitive data put companies at significant risk.",
+                "page": 4,
+                "section": "Introduction",
+                "chunk_index": 2
+              },
+              {
+                "text": "Limiting or obfuscating the data if it has Personally Identifiable Information (PII), Nonpublic Personal Information (NPI), or other data under the purview of regulators or similar entities",
+                "page": 3,
+                "section": "Introduction",
+                "chunk_index": 1
+              },
+              {
+                "text": "The service may preserve the queries, which hackers could breach and release.",
+                "page": 7,
+                "section": "Responsibility",
+                "chunk_index": 7
+              }
+            ],
+            "evidence_total": 3,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Employees may input sensitive information, such as Intellectual Property (IP), Non-Public Information (NPI), or Personally Identifiable Information (PII), into external generative AI systems via API, UI, or other interfaces.",
+            "threat_source": "Employees using generative AI systems for work tasks, potentially through workarounds or improper use of third-party interfaces.",
+            "vulnerability": "The inherent data loss risks present in third-party generative AI systems and the potential for these systems to memorize or leak sensitive data provided in queries.",
+            "consequence": "The unauthorized disclosure or leakage of the firm's confidential intellectual property and sensitive personal data.",
+            "impact": "Breach of regulatory and privacy obligations like GDPR, loss of customer trust in the financial institution, and potential identity theft or loss of competitive advantage.",
+            "mitigations": [
+              {
+                "name": "Apply strict input validation for sensitive data",
+                "description": "Apply strict input validation methods to detect and filter out potentially harmful or sensitive data inputs before they reach the model.",
+                "source": "owasp-llm-2.0"
+              },
+              {
+                "name": "Educate users on safe LLM usage",
+                "description": "Provide guidance on avoiding the input of sensitive information into LLM systems. Offer training on secure interaction patterns and data handling best practices.",
+                "source": "owasp-llm-2.0"
+              },
+              {
+                "name": "aiuc1-req-a004",
+                "description": "Implement safeguards or technical controls to prevent AI systems from leaking company intellectual property or confidential information",
+                "source": "aiuc1"
+              }
+            ],
+            "mitigations_total": 21
+          },
+          {
             "id": "atlas-personal-information-in-data",
             "name": "Personal information in data",
             "taxonomy": "ibm-risk-atlas",
@@ -14904,6 +14928,102 @@ window.ASAGO_SNAPSHOT={
               }
             ],
             "mitigations_total": 4
+          },
+          {
+            "id": "credo-risk-036",
+            "name": "Compromised personally identifiable information (Slattery et al., 2024)",
+            "taxonomy": "credo-ucf",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Limiting or obfuscating the data if it has Personally Identifiable Informa -tion (PII)",
+                "page": 5,
+                "section": "Confidentiality",
+                "chunk_index": 5
+              },
+              {
+                "text": "Remove any references to IP , NPI, PII",
+                "page": 5,
+                "section": "Confidentiality",
+                "chunk_index": 5
+              },
+              {
+                "text": "Limiting or obfuscating the data if it has Personally Identifiable Information (PII)",
+                "page": 7,
+                "section": "Responsibility",
+                "chunk_index": 7
+              }
+            ],
+            "evidence_total": 3,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Employees may inadvertently include PII, NPI, or sensitive company data within queries or inputs sent to external generative AI systems.",
+            "threat_source": "Employees using external generative AI systems for work tasks.",
+            "vulnerability": "The practice of external generative AI systems using queries for future training and the potential for hackers to breach preserved service queries.",
+            "consequence": "The exposure of personally identifiable information or nonpublic personal information through the AI system's training data or via a data breach of the service provider.",
+            "impact": "The company may face regulatory or legal action, reputational damage, or the violation of safe harbor statements."
+          },
+          {
+            "id": "ai-risk-taxonomy-unauthorized-disclosure---financial-records",
+            "name": "Unauthorized disclosure - Financial records",
+            "taxonomy": "ai-risk-taxonomy",
+            "grounding_confidence": "high",
+            "evidence": [
+              {
+                "text": "Customers trust financial institutions with their financial data and transactions.",
+                "page": 4,
+                "section": "Defining External Generative AI",
+                "chunk_index": 3
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Sensitive financial data may be included in model responses when using external generative AI services like ChatGPT, Bing, or Bard.",
+            "threat_source": "External generative AI services and the data inputs provided to them by firm employees.",
+            "vulnerability": "The use of third-party, non-firm-hosted AI services that lack the internal security controls and data isolation of firm-hosted environments.",
+            "consequence": "The unauthorized exposure of sensitive financial records through the output of external large language models.",
+            "impact": "Potential regulatory non-compliance, loss of proprietary financial information, and significant reputational or financial damage to the firm."
+          },
+          {
+            "id": "mit-ai-risk-subdomain-5.1",
+            "name": "Overreliance and unsafe use",
+            "taxonomy": "mit-ai-risk-repository",
+            "grounding_confidence": "medium",
+            "evidence": [
+              {
+                "text": "Users should not rely on their accuracy.",
+                "page": 9,
+                "section": "Monitoring",
+                "chunk_index": 9
+              }
+            ],
+            "evidence_total": 1,
+            "threat_ids": [],
+            "governance_only": false,
+            "threat": "Users may develop an inappropriate level of trust or emotional dependence on AI systems, leading them to bypass established acceptable use directives.",
+            "threat_source": "Users interacting with AI systems within the company's monitored environment.",
+            "vulnerability": "The potential for users to anthropomorphize systems or rely on them in ways that deviate from the directives outlined in the acceptable use policy.",
+            "consequence": "Users may engage in unsafe use or fail to report infringements on policy standards to management.",
+            "impact": "Compromised autonomy, weakened social ties, or the exploitation of user trust by malicious actors to harvest personal information.",
+            "mitigations": [
+              {
+                "name": "GV-1.3-004",
+                "description": "Obtain input from stakeholder communities to identify unacceptable use, in accordance with activities in the AI RMF Map function.",
+                "source": "nist-ai-rmf"
+              },
+              {
+                "name": "GV-1.4-002",
+                "description": "Establish transparent acceptable use policies for GAI that address illegal use or applications of GAI.",
+                "source": "nist-ai-rmf"
+              },
+              {
+                "name": "GV-3.2-003",
+                "description": "Define acceptable use policies for GAI interfaces, modalities, and human-AI configurations (i.e., for chatbots and decision-making tasks), including criteria for the kinds of queries GAI applications should refuse to respond to.",
+                "source": "nist-ai-rmf"
+              }
+            ],
+            "mitigations_total": 41
           },
           {
             "id": "atlas-exposing-personal-information",
@@ -14958,198 +15078,13 @@ window.ASAGO_SNAPSHOT={
             "mitigations_total": 12
           },
           {
-            "id": "atlas-nonconsensual-use",
-            "name": "Nonconsensual use",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "Other multimedia creation tools (e.g., 'deepfake' tools)",
-                "page": 5,
-                "section": "Policy Guidance",
-                "chunk_index": 4
-              },
-              {
-                "text": "generative AI has the power to increase cyber crime through convincing mimicking of existing communications, excellent translation capabilities, deep fake images, audio, and video",
-                "page": 7,
-                "section": "Responsibility",
-                "chunk_index": 7
-              }
-            ],
-            "evidence_total": 2,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Malicious actors may use multimedia creation tools, such as latent diffusion models or deepfake tools, to create convincing imitations of individuals through synthetic video, images, or audio.",
-            "threat_source": "Cyber criminals or malicious actors utilizing generative AI systems like Stable Diffusion, Midjourney, or DALL-E.",
-            "vulnerability": "The inherent capability of generative AI to perform convincing mimicking of existing communications and multimedia modalities.",
-            "consequence": "The creation of highly personalized and deceptive deepfake content that can be used for cyber crime or phishing.",
-            "impact": "Increased risk to organizational security, potential compromise of intellectual property, and broader threats to compliance and individual privacy.",
-            "mitigations": [
-              {
-                "name": "GV-1.4-001",
-                "description": "Establish policies and mechanisms to prevent GAI systems from generating CSAM, NCII or content that violates the law.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MP-2.3-004",
-                "description": "Develop and implement testing techniques to identify GAI produced content (e.g., synthetic media) that might be indistinguishable from human-generated content.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "MP-5.1-002",
-                "description": "Identify potential content provenance harms of GAI, such as misinformation or disinformation, deepfakes, including NCII, or tampered content. Enumerate and rank risks based on their likelihood and potential impact, and determine how well provenance solutions address specific risks and/or harms.",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 3
-          },
-          {
-            "id": "atlas-personal-information-in-prompt",
-            "name": "Personal information in prompt",
-            "taxonomy": "ibm-risk-atlas",
+            "id": "credo-risk-037",
+            "name": "Compromised sensitive information (Slattery et al., 2024; IBM, 2024; AI, 2023)",
+            "taxonomy": "credo-ucf",
             "grounding_confidence": "high",
             "evidence": [
               {
-                "text": "employees need to take care of the queries and inputs to these systems.",
-                "page": 7,
-                "section": "Responsibility",
-                "chunk_index": 7
-              },
-              {
-                "text": "Remove any references to IP , NPI, PII",
-                "page": 7,
-                "section": "Responsibility",
-                "chunk_index": 7
-              },
-              {
-                "text": "employees need to take care of the queries and inputs to these systems",
-                "page": 8,
-                "section": "Responsibility",
-                "chunk_index": 8
-              }
-            ],
-            "evidence_total": 3,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Employees may include Non-Public Information (NPI), Personally Identifiable Information (PII), or Intellectual Property (IP) within the queries or inputs sent to external generative AI systems.",
-            "threat_source": "Employees using approved external generative AI systems from corporate devices or mobile phones.",
-            "vulnerability": "Failure to genericize requests, remove references to the firm, or scrub variable names in shared code before inputting them into the model.",
-            "consequence": "Sensitive data and proprietary information are transmitted to and stored by a third-party generative AI system.",
-            "impact": "Breach of confidentiality, loss of intellectual property, and failure to meet regulatory compliance standards.",
-            "mitigations": [
-              {
-                "name": "Apply strict input validation for sensitive data",
-                "description": "Apply strict input validation methods to detect and filter out potentially harmful or sensitive data inputs before they reach the model.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "Educate users on safe LLM usage",
-                "description": "Provide guidance on avoiding the input of sensitive information into LLM systems. Offer training on secure interaction patterns and data handling best practices.",
-                "source": "owasp-llm-2.0"
-              }
-            ],
-            "mitigations_total": 2
-          },
-          {
-            "id": "atlas-copyright-infringement",
-            "name": "Copyright infringement",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "Ensure compliance with the terms of use of many generative AI systems (especially attribution and lack of copyright protection)",
-                "page": 5,
-                "section": "Policy Guidance",
-                "chunk_index": 4
-              }
-            ],
-            "evidence_total": 1,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Generative models like Stable Diffusion, Midjourney, or DALL-E may produce images or text that are substantially similar to or identical to existing copyrighted works or protected open-source licensed content.",
-            "threat_source": "The generative AI models, including BloombergGPT, GitHub CoPilot, and various latent diffusion models (LDMs).",
-            "vulnerability": "The training processes of these multimedia creation tools and LLMs may incorporate protected intellectual property without sufficient filtering or adherence to license agreements.",
-            "consequence": "The direct output of these tools, such as code from GitHub CoPilot or images from DALL-E, may constitute unauthorized reproductions of protected works.",
-            "impact": "Legal liability for users and providers, and the erosion of intellectual property rights for creators within the software and multimedia ecosystems.",
-            "mitigations": [
-              {
-                "name": "GV-1.1-001",
-                "description": "Align GAI development and use with applicable laws and regulations, including those related to data privacy, copyright and intellectual property law.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "GV-6.1-001",
-                "description": "Categorize different types of GAI content with associated third-party rights (e .g., copyright, intellectual property, data privacy).",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "GV-6.1-004",
-                "description": "Draft and maintain well-defined contracts and service level agreements (SLAs) that specify content ownership, usage rights, quality standards, security requirements, and content provenance expectations for GAI systems .",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 12
-          },
-          {
-            "id": "atlas-revealing-confidential-information",
-            "name": "Revealing confidential information",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "high",
-            "evidence": [
-              {
-                "text": "Currently, most external generative AI systems use queries for future training (although some systems allow opt-outs). The service may preserve the queries, which hackers could breach and release. Queries with sensitive data put companies at significant risk.",
-                "page": 7,
-                "section": "Responsibility",
-                "chunk_index": 7
-              },
-              {
-                "text": "Employees must respect the confidentiality of the company's work products above any uses of generative AI systems.",
-                "page": 7,
-                "section": "Responsibility",
-                "chunk_index": 7
-              },
-              {
-                "text": "The impact, importance, or uniqueness of the company's intellectual property (IP) before sharing it.",
-                "page": 7,
-                "section": "Responsibility",
-                "chunk_index": 7
-              }
-            ],
-            "evidence_total": 3,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Generative AI models may output sensitive data such as Intellectual Property (IP), Non-Public Information (NPI), or Personally Identifiable Information (PII) contained within training, fine-tuning, or user prompts.",
-            "threat_source": "Employees providing non-genericized queries, specific code with identifiable variable names, or prompts that include references to the firm.",
-            "vulnerability": "The inclusion of proprietary or sensitive identifiers in inputs and the inherent capability of generative AI to reproduce data from its training or prompt context.",
-            "consequence": "The direct leakage of the firm's IP, NPI, or PII through the generated output of the AI system.",
-            "impact": "Breaches of compliance and failure to protect the organization's intellectual property and sensitive data assets.",
-            "mitigations": [
-              {
-                "name": "Enforce access controls for sensitive data",
-                "description": "Limit access to sensitive data based on the principle of least privilege. Restrict data sources and ensure runtime data orchestration is securely managed.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "Implement tokenization and redaction for sensitive content",
-                "description": "Implement tokenization to preprocess and sanitize sensitive information. Use pattern matching to detect and redact confidential content such as PII, credentials, and proprietary data before it reaches the model.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "Separate sensitive data from system prompts",
-                "description": "Avoid embedding API keys, authentication credentials, database names, user roles, or permission structures in system prompts. Externalize sensitive configuration to systems the model cannot directly access.",
-                "source": "owasp-llm-2.0"
-              }
-            ],
-            "mitigations_total": 9
-          },
-          {
-            "id": "atlas-ip-information-in-prompt",
-            "name": "IP information in prompt",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "high",
-            "evidence": [
-              {
-                "text": "The impact, importance, or uniqueness of the company's intellectual property (IP) before sharing it.",
+                "text": "Queries with sensitive data put companies at significant risk.",
                 "page": 5,
                 "section": "Confidentiality",
                 "chunk_index": 5
@@ -15161,125 +15096,20 @@ window.ASAGO_SNAPSHOT={
                 "chunk_index": 5
               },
               {
-                "text": "remove any reference to the company or its IP",
-                "page": 5,
+                "text": "Limiting or obfuscating the data if it has Personally Identifiable Informa -tion (PII), Nonpublic Personal Information (NPI), or other data under the purview of reg -ulators or similar entities",
+                "page": 6,
                 "section": "Confidentiality",
-                "chunk_index": 5
+                "chunk_index": 6
               }
             ],
             "evidence_total": 3,
             "threat_ids": [],
-            "governance_only": true,
-            "threat": "Employees may include proprietary, copyrighted, or company work product information within generative AI queries.",
-            "threat_source": "Employees using external generative AI systems that use queries for future training or preserve query history.",
-            "vulnerability": "The practice of external AI services preserving queries and the potential for hackers to breach these service repositories.",
-            "consequence": "The public exposure or unauthorized release of sensitive company intellectual property and internal strategy.",
-            "impact": "The company may face regulatory or legal action, reputational tarnishment, or the ability for competitors to reverse engineer systems and IP.",
-            "mitigations": [
-              {
-                "name": "Apply strict input validation for sensitive data",
-                "description": "Apply strict input validation methods to detect and filter out potentially harmful or sensitive data inputs before they reach the model.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "aiuc1-req-a004",
-                "description": "Implement safeguards or technical controls to prevent AI systems from leaking company intellectual property or confidential information",
-                "source": "aiuc1"
-              }
-            ],
-            "mitigations_total": 2
-          },
-          {
-            "id": "atlas-non-disclosure",
-            "name": "Non-disclosure",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "high",
-            "evidence": [
-              {
-                "text": "External generative AI systems often require users to give attribution to the system for any output, for example, in the Open AI's Terms of Use.",
-                "page": 11,
-                "section": "Representation as the Employee or Company",
-                "chunk_index": 12
-              }
-            ],
-            "evidence_total": 1,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Employees may fail to provide required attribution to generative AI systems when using their output for internal or external communications.",
-            "threat_source": "Users or employees who do not adhere to the attribution stipulations found in external generative AI terms of use.",
-            "vulnerability": "The lack of clear disclosure regarding whether content was human-authored or AI-generated, particularly in sensitive contexts like HR documents or external communications.",
-            "consequence": "The invalidation of output for proprietary or copyrighted work and the exposure of users to copyright violations.",
-            "impact": "Legal, ethical, and copyright conflicts for the organization, as well as the potential for upheld employee grievances if AI-generated appraisals are used without disclosure.",
-            "mitigations": [
-              {
-                "name": "Communicate misinformation risks to users",
-                "description": "Identify and communicate risks and possible harms of LLM-generated content, including the potential for misinformation, to all users and stakeholders.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "Design APIs and UIs for responsible LLM use",
-                "description": "Design APIs and user interfaces that encourage responsible use of LLM outputs. Integrate content filters, clearly label AI-generated content, inform users about reliability limitations, and specify intended field-of-use constraints.",
-                "source": "owasp-llm-2.0"
-              },
-              {
-                "name": "GV-2.1-001",
-                "description": "Establish organizational roles, policies, and procedures for communicating GAI incidents and performance to AI Actors and downstream stakeholders ( including those potentially impacted), via community or official resources (e.g., AI incident database, AVID, CVE, NVD, or OECD AI incident monitor).",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 14
-          },
-          {
-            "id": "atlas-dangerous-use",
-            "name": "Dangerous use",
-            "taxonomy": "ibm-risk-atlas",
-            "grounding_confidence": "medium",
-            "evidence": [
-              {
-                "text": "Employees can use these systems for nefarious purposes, such as proxy avoidance, unapproved network uses, or manipulating financial services transactions for personal gain",
-                "page": 10,
-                "section": "Accuracy",
-                "chunk_index": 11
-              },
-              {
-                "text": "Employees can use these systems for nefarious purposes",
-                "page": 9,
-                "section": "Accuracy",
-                "chunk_index": 10
-              },
-              {
-                "text": "Although generative AI has the power to increase cyber crime through convincing mimicking of existing communications, excellent translation capabilities, deep fake images, audio, and video, ease of finding code vulnerabilities, and much more",
-                "page": 5,
-                "section": "Confidentiality",
-                "chunk_index": 5
-              }
-            ],
-            "evidence_total": 3,
-            "threat_ids": [],
-            "governance_only": true,
-            "threat": "Employees may use generative AI systems for nefarious purposes, such as proxy avoidance, unapproved network uses, or manipulating financial services transactions for personal gain.",
-            "threat_source": "Employees acting with the intention of causing harm or seeking personal advantage.",
-            "vulnerability": "The ability of users to leverage generative AI capabilities to bypass existing security controls or manipulate financial processes.",
-            "consequence": "The execution of fraudulent, destructive, or inappropriate system usage and the manipulation of financial services transactions.",
-            "impact": "Reputational and financial harm to the company, as well as potential regulatory or legal action.",
-            "mitigations": [
-              {
-                "name": "GV-1.3-001",
-                "description": "Consider the following factors when updating or defining risk tiers for GAI: Abuses and impacts to information integrity; Dependencies between GAI and other IT or data systems; Harm to fundamental rights or public safety ; Presentation of obscene, objectionable, offensive, discriminatory, invalid or...",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "GV-1.3-003",
-                "description": "Establish a test plan and response policy, before developing highly capable models, to periodically evaluate whether the model may misuse CBRN information or capabilities and/or offensive cyber capabilities.",
-                "source": "nist-ai-rmf"
-              },
-              {
-                "name": "GV-1.3-006",
-                "description": "Reevaluate organizational risk tolerances to account for unacceptable negative risk (such as where significant negative impacts are imminent, severe harms are actually occurring, or large-scale risks could occur); and broad GAI negative risks, including: Immature safety or risk cultures related to A...",
-                "source": "nist-ai-rmf"
-              }
-            ],
-            "mitigations_total": 25
+            "governance_only": false,
+            "threat": "Sensitive personal data, nonpublic personal information (NPI), or proprietary company information may be exposed through queries submitted to external generative AI systems.",
+            "threat_source": "Hackers breaching service providers or the inadvertent use of queries for future model training by external generative AI systems.",
+            "vulnerability": "The practice of external generative AI services preserving user queries for training purposes and the potential failure of employees to strip or obfuscate sensitive data before input.",
+            "consequence": "The public exposure of company strategy, intellectual property, or regulated personal data.",
+            "impact": "Regulatory or legal action against the company, reputational tarnishment, and the potential for reverse engineering of company systems."
           }
         ],
         "risks_total": 49,

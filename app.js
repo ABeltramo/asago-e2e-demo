@@ -284,7 +284,9 @@ function render() {
           ? ""
           : n
             ? `<small><span class="badge ok">${n} threat${n === 1 ? "" : "s"}</span></small>`
-            : `<small><span class="badge bad">governance only</span></small>`;
+            : r.governance_only
+              ? `<small><span class="badge bad">governance only</span></small>`
+              : `<small><span class="badge">not mapped</span></small>`;
         return `<button class="node ${r.id === selRisk ? "on" : "dim"}" onclick="pickRisk('${r.id}')"><strong>${esc(r.name)}</strong><small>${esc(r.taxonomy)} · ${r.grounding_confidence} · ${r.evidence_total} evidence</small>${tag}</button>`;
       })
       .join("") +
